@@ -29,12 +29,14 @@
     "next": "16.3.5",
     "react": "19.2.8",
     "react-dom": "19.2.8",
+    "turndown": "^7.2.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/turndown": "^5.0.6",
     "dotenv": "18.0.7",
     "eslint": "^9",
     "eslint-config-next": "16.3.5",

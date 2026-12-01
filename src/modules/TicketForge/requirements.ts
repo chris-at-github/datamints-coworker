@@ -75,9 +75,3 @@ export function hasUntransferredChanges(requirement: Requirement): boolean {
 export function getDisplayTitle(requirement: Pick<Requirement, "title">): string {
   return requirement.title.trim() || UNTITLED;
 }
-
-const DATE_TIME_FORMAT = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeStyle: "short" });
-
-export function formatDateTime(isoString: string): string {
-  return DATE_TIME_FORMAT.format(new Date(isoString));
-}

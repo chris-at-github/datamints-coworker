@@ -1,10 +1,10 @@
-// Server only: the MCP server of Ticket Forge for Claude Code. The tools call
-// the same functions as the UI; there is deliberately no transfer to Odoo.
+// Server only: the Ticket Forge tools of the MCP server. They call the same
+// functions as the UI; there is deliberately no transfer to Odoo.
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { appUrl, attempt, failure, result } from "@/lib/mcp-result";
 import { prepareRequirement } from "@/lib/requirement-preparation";
 import { createRequirement, findRequirement, findRequirements, updateRequirement } from "@/lib/requirement-repository";
 import { getDisplayTitle, type Requirement } from "@/modules/TicketForge/requirements";
@@ -14,24 +14,20 @@ const TEMPLATE_PATH = path.join(process.cwd(), "prompts", "ticket-forge.md");
 // The template's sections from here on hold the placeholders of one requirement.
 const TEMPLATE_INPUT_HEADING = "\n## Rohtext";
 
-const INSTRUCTIONS = `Ticket Forge turns customer requirements (meeting notes, emails) into Odoo tickets for internal developers.
+export const TICKET_FORGE_INSTRUCTIONS = `Ticket Forge turns customer requirements (meeting notes, emails) into Odoo tickets for internal developers.
 - Use it when the user asks in German for an "Anforderungsticket", to "eine Anforderung anlegen", "ein Ticket erstellen" or "ein Odoo-Ticket vorbereiten" for a customer requirement.
 - Create a requirement with the raw text; by default the app prepares it with its own AI and rules.
 - To write the ticket yourself, call get_ticket_guidelines first and pass description and internalDescription with prepare: false.
 - Ticket content is German Markdown. The description is visible to the customer; only truly internal information goes into internalDescription.
 - There is no transfer tool: the user transfers to Odoo in the app. Give the user the url of the requirement.`;
 
-function appUrl(id: string): string {
-  const base = (process.env.TICKET_FORGE_APP_URL || "https://datamints-coworker.ddev.site:3000").replace(/\/+$/, "");
-
-  return `${base}/ticket-forge/${id}`;
-}
+const requirementUrl = (id: string) => appUrl(`/ticket-forge/${id}`);
 
 // What Claude Code sees of a requirement; hashes and internal state stay out.
 function present(requirement: Requirement) {
   return {
     id: requirement.id,
-    url: appUrl(requirement.id),
+    url: requirementUrl(requirement.id),
     title: requirement.title,
     status: requirement.status,
     source: requirement.source,
@@ -48,31 +44,9 @@ function present(requirement: Requirement) {
   };
 }
 
-function result(value: unknown): CallToolResult {
-  return { content: [{ type: "text", text: JSON.stringify(value, null, 2) }] };
-}
-
-function failure(message: string): CallToolResult {
-  return { content: [{ type: "text", text: message }], isError: true };
-}
-
 const NOT_FOUND = "Requirement not found. Use list_requirements to find the id.";
 
-// Runs a tool and turns a thrown error (e.g. a missing AI setting) into a tool error.
-async function attempt(action: () => Promise<CallToolResult>): Promise<CallToolResult> {
-  try {
-    return await action();
-  } catch (error) {
-    console.error(error);
-
-    return failure(error instanceof Error ? error.message : "The request failed");
-  }
-}
-
-// A new server per request: the route is stateless.
-export function createTicketForgeMcpServer(): McpServer {
-  const server = new McpServer({ name: "ticket-forge", version: "1.0.0" }, { instructions: INSTRUCTIONS });
-
+export function registerTicketForgeTools(server: McpServer): void {
   server.registerTool(
     "create_requirement",
     {
@@ -117,7 +91,7 @@ export function createTicketForgeMcpServer(): McpServer {
           // The requirement exists anyway; it can be prepared in the app.
           const message = error instanceof Error ? error.message : "Preparation failed";
 
-          return failure(`The requirement was created (${appUrl(created.id)}), but the preparation failed: ${message}`);
+          return failure(`The requirement was created (${requirementUrl(created.id)}), but the preparation failed: ${message}`);
         }
       }),
   );
@@ -154,7 +128,7 @@ export function createTicketForgeMcpServer(): McpServer {
             status: requirement.status,
             source: requirement.source,
             updatedAt: requirement.updatedAt,
-            url: appUrl(requirement.id),
+            url: requirementUrl(requirement.id),
           })),
         ),
       ),
@@ -215,6 +189,4 @@ export function createTicketForgeMcpServer(): McpServer {
         return { content: [{ type: "text", text: end === -1 ? template : template.slice(0, end).trim() }] };
       }),
   );
-
-  return server;
 }

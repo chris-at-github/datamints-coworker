@@ -48,6 +48,11 @@ export async function getOdooUid(): Promise<number> {
   return (await getUserContext()).uid as number;
 }
 
+// The time zone of the API key's user, e.g. "Europe/Berlin"; UTC if unset.
+export async function getOdooTimeZone(): Promise<string> {
+  return ((await getUserContext()).tz as string | false | undefined) || "UTC";
+}
+
 // Calls a model method with named parameters: "ids" for record methods, method
 // arguments by name (positional arguments are not supported). Every call is
 // its own transaction in Odoo and runs in the user's context; a context in the

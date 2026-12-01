@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { formatDuration, parseTime } from "@/lib/time";
 import { TICKET_SELECT, toTicket } from "@/lib/timesheet-repository";
 import type { TicketGroupLists, TicketGroupRow, TicketGroupSearch, TicketLookup, TicketRow } from "@/modules/TicketPicker/tickets";
-import type { Ticket, TicketType } from "@/modules/Timesheet/entries";
+import { TICKET_TYPES, type Ticket, type TicketType } from "@/modules/Timesheet/entries";
 
 // Server only: the queries of the ticket picker, in Odoo and in the local tables.
 
@@ -130,6 +130,13 @@ export async function lookupTicket(type: TicketType, number: string): Promise<Ti
   ]);
 
   return { ticket: ticket ? toRow(ticket) : null, other: ticket || !other ? null : toRow(other) };
+}
+
+// All tickets with this number: a helpdesk ticket_ref and a task id can share it.
+export async function findTicketsByNumber(number: string): Promise<TicketRow[]> {
+  const found = await Promise.all(TICKET_TYPES.map((type) => searchTickets(type, numberDomain(type, number), 1)));
+
+  return found.flat().map(toRow);
 }
 
 async function upsertGroup(type: TicketType, group: { odooId: number; name: string; customer?: string }) {

@@ -14,3 +14,10 @@ export function subtractDays(date: Date, days: number): Date {
 
   return result;
 }
+
+const DATE_TIME_FORMAT = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeStyle: "short" });
+
+// Date and time as shown in the lists, e.g. "30.11.2026, 15:24".
+export function formatDateTime(isoString: string): string {
+  return DATE_TIME_FORMAT.format(new Date(isoString));
+}

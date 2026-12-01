@@ -1,0 +1,99 @@
+.ticket-access__empty {
+  margin: 0;
+  color: var(--font-color-muted);
+}
+
+/* Same grid look as the timesheet table and the requirement list. */
+.ticket-access__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-small);
+
+  /* Columns shrink to their content; the fill column takes the rest. */
+  th,
+  td {
+    width: 1%;
+    padding: var(--spacing-20) var(--spacing-30);
+    border: 1px solid var(--color-ruler);
+    text-align: start;
+    white-space: nowrap;
+    vertical-align: top;
+  }
+
+  th {
+    padding-block: var(--spacing-30);
+    background: var(--color-neutral-10);
+    color: var(--font-color-important);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .ticket-access__fill {
+    width: auto;
+    white-space: normal;
+  }
+}
+
+.ticket-access__date {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Pending stands out, revoked steps back; active is the normal case. */
+.ticket-access__status {
+  &[data-status="pending"] {
+    color: var(--font-color-important);
+    font-weight: var(--font-weight-bold);
+  }
+
+  &[data-status="revoked"] {
+    color: var(--font-color-muted);
+  }
+}
+
+.ticket-access__summary {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--spacing-20) var(--spacing-50);
+  margin: 0;
+
+  dt {
+    color: var(--font-color-muted);
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.ticket-access__detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-70);
+
+  > p {
+    margin: 0;
+  }
+}
+
+.ticket-access__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-40);
+
+  > h2 {
+    margin: 0;
+  }
+}
+
+.ticket-access__error {
+  color: oklch(50% 0.2 25deg);
+}
+
+.ticket-access__hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-40);
+  margin: 0;
+  color: var(--font-color-muted);
+  font-size: var(--font-size-small);
+}

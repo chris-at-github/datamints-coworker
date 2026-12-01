@@ -2,6 +2,7 @@
 // project task, or into an existing one.
 import { createHash } from "node:crypto";
 import { callOdoo } from "@/lib/odoo-client";
+import { completeSaleLine, getNewTicketValues, ODOO_MODELS } from "@/lib/odoo-new-ticket";
 import { markdownToOdooHtml, originalToOdooHtml } from "@/lib/odoo-html";
 import {
   findRequirement,
@@ -14,15 +15,6 @@ import type { Requirement } from "@/modules/TicketForge/requirements";
 import type { TicketType } from "@/modules/Timesheet/entries";
 
 const ORIGINAL_HEADING = "Anforderung durch Kunden";
-
-const MODELS: Record<TicketType, string> = { helpdesk: "helpdesk.ticket", project: "project.task" };
-const GROUP_FIELDS: Record<TicketType, string> = { helpdesk: "team_id", project: "project_id" };
-
-// Fields Odoo's form fills when a ticket is created in a team or project.
-const DEFAULT_FIELDS: Record<TicketType, string[]> = {
-  helpdesk: ["team_id", "project_id", "partner_id", "sale_line_id", "user_id", "company_id", "priority"],
-  project: ["project_id", "partner_id", "sale_line_id", "user_ids", "company_id", "priority", "stage_id"],
-};
 
 export const TRANSFER_FIELDS = ["description", "internalDescription"] as const;
 
@@ -79,7 +71,7 @@ function getTarget(requirement: Requirement): Target {
 }
 
 async function readOdooFields(type: TicketType, odooId: number): Promise<Record<TransferField, OdooHtml>> {
-  const [record] = await callOdoo<Record<string, OdooHtml>[]>(MODELS[type], "read", {
+  const [record] = await callOdoo<Record<string, OdooHtml>[]>(ODOO_MODELS[type], "read", {
     ids: [odooId],
     fields: Object.values(ODOO_FIELDS),
   });
@@ -128,25 +120,6 @@ export async function checkTransfer(id: string): Promise<TransferCheck | null> {
   return (await checkFields(requirement, getTarget(requirement))).check;
 }
 
-// The values Odoo's form sets for a new ticket in the team or project.
-async function getNewTicketValues(type: TicketType, groupOdooId: number): Promise<Record<string, unknown>> {
-  const groupField = GROUP_FIELDS[type];
-  const context = { [`default_${groupField}`]: groupOdooId };
-  const defaults = await callOdoo<Record<string, unknown>>(MODELS[type], "default_get", {
-    fields: DEFAULT_FIELDS[type],
-    context,
-  });
-  const values = { ...defaults, [groupField]: groupOdooId };
-  const { value } = await callOdoo<{ value: Record<string, unknown> }>(MODELS[type], "onchange", {
-    values,
-    field_names: [groupField],
-    fields_spec: Object.fromEntries(DEFAULT_FIELDS[type].map((field) => [field, {}])),
-    context,
-  });
-
-  return { ...values, ...value };
-}
-
 // The stage for new helpdesk tickets; Odoo's default stage sends the customer a
 // mail, so a missing stage stops the transfer instead of falling back to it.
 async function findHelpdeskStage(teamOdooId: number): Promise<number> {
@@ -179,36 +152,13 @@ async function findHelpdeskStage(teamOdooId: number): Promise<number> {
 async function createTicket(type: TicketType, groupOdooId: number, values: Record<string, unknown>): Promise<number> {
   const defaults = await getNewTicketValues(type, groupOdooId);
   const stage = type === "helpdesk" ? { stage_id: await findHelpdeskStage(groupOdooId) } : {};
-  const [odooId] = await callOdoo<number[]>(MODELS[type], "create", {
+  const [odooId] = await callOdoo<number[]>(ODOO_MODELS[type], "create", {
     vals_list: [{ ...defaults, ...stage, ...values }],
   });
 
   await completeSaleLine(type, odooId);
 
   return odooId;
-}
-
-// Odoo may compute the sale order line only in the form; if it stayed empty and
-// the project has one, it is taken from the project.
-async function completeSaleLine(type: TicketType, odooId: number): Promise<void> {
-  const [record] = await callOdoo<{ sale_line_id: [number, string] | false; project_id: [number, string] | false }[]>(
-    MODELS[type],
-    "read",
-    { ids: [odooId], fields: ["sale_line_id", "project_id"] },
-  );
-
-  if (!record || record.sale_line_id || !record.project_id) {
-    return;
-  }
-
-  const [project] = await callOdoo<{ sale_line_id: [number, string] | false }[]>("project.project", "read", {
-    ids: [record.project_id[0]],
-    fields: ["sale_line_id"],
-  });
-
-  if (project?.sale_line_id) {
-    await callOdoo(MODELS[type], "write", { ids: [odooId], vals: { sale_line_id: project.sale_line_id[0] } });
-  }
 }
 
 function buildHtml(requirement: Requirement, includeOriginal: boolean): Record<TransferField, string> {
@@ -271,7 +221,7 @@ export async function transferRequirement(id: string, options: TransferOptions):
       }
 
       if (Object.keys(values).length > 0) {
-        await callOdoo(MODELS[target.type], "write", { ids: [target.odooId], vals: values });
+        await callOdoo(ODOO_MODELS[target.type], "write", { ids: [target.odooId], vals: values });
       }
     }
 

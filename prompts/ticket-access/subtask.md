@@ -1,0 +1,46 @@
+# Unteraufgabe zu einer Odoo-Aufgabe anlegen
+
+Eine Unteraufgabe hält einen abgegrenzten Teil der Elternaufgabe fest, z. B.
+einen einzelnen Bug aus dem Testing oder einen Bereich wie „Frontend“ bei
+einem großen Ticket. Ein Kollege soll sie ohne die Sitzung mit dir
+bearbeiten können.
+
+## Grundregeln
+
+- Weniger ist mehr: nur, was für diesen Teil nötig ist; optionale Punkte
+  weglassen, wenn sie nicht passen.
+- Deutsch, sachlich und knapp.
+- Nur Fakten aus dem Ticket, dem Code oder der Sitzung; nichts erfinden.
+  Vermutungen als solche kennzeichnen.
+- Nichts aus der Elternaufgabe wiederholen; darauf verweisen.
+- Niemals Passwörter, Zugangsdaten, Tokens oder personenbezogene Daten.
+- Eine Unteraufgabe je Bug bzw. je Bereich.
+- Beim Überarbeiten einer bestehenden Unteraufgabe den vorhandenen Text
+  überarbeiten und ergänzen, nicht ersetzen.
+
+## Titel
+
+- Kurz (höchstens etwa 60 Zeichen) und eindeutig unter den Unteraufgaben.
+- Bug: das Fehlverhalten, z. B. „Popup schließt nicht per ESC (Safari)“.
+- Aufteilung: der Bereich, z. B. „Frontend“ oder „Backend: Datenmodell“.
+
+## Beschreibung (kann für den Kunden sichtbar sein)
+
+- Bug: Schritte zum Nachstellen, erwartetes und tatsächliches Verhalten,
+  betroffene Seite, Browser oder Gerät.
+- Aufteilung: Umfang und Abgrenzung zu den anderen Teilen.
+- Links nur auf Live-, Staging- oder Testumgebung, die im Ticket oder im
+  Projekt stehen und ohne Entwicklungsumgebung erreichbar sind; keine
+  DDEV- oder lokalen URLs (z. B. `*.ddev.site`, `localhost`), keine URLs
+  raten.
+
+## Interne Beschreibung (nur für das Team)
+
+- Technische Hinweise: vermutete Ursache, betroffene Dateien, Lösungsidee.
+- Leer lassen, wenn es nichts Internes gibt.
+
+## Format
+
+- Markdown: kurze Absätze, Listen, `Code` für Dateien, Befehle und
+  Bezeichner; Überschriften höchstens Ebene 3.
+- Dateipfade relativ zum Projekt-Root.

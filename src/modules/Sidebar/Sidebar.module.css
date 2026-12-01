@@ -54,3 +54,25 @@
     font-weight: var(--font-weight-medium);
   }
 }
+
+.sidebar__icon {
+  position: relative;
+  display: inline-flex;
+}
+
+/* Number of pending requests on the corner of the icon, so the name keeps its
+   line in the narrow sidebar; screen readers get it after the name instead. */
+.sidebar__badge {
+  position: absolute;
+  top: -0.6em;
+  right: -0.7em;
+  min-width: 1.4em;
+  padding: 0 0.3em;
+  border-radius: 0.7em;
+  background: var(--color-neutral-90);
+  color: var(--color-base-white);
+  font-size: 10px;
+  font-weight: var(--font-weight-bold);
+  line-height: 1.4em;
+  text-align: center;
+}

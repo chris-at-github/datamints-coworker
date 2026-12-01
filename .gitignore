@@ -39,3 +39,6 @@ Thumbs.db
 
 # DDEV: local certificates and router config, generated per machine
 .ddev/traefik/
+
+# Temporary files, e.g. Ticket Access uploads waiting to be attached
+tmp/

@@ -14,3 +14,19 @@ export function readTicketUrlTemplates(): TicketUrlTemplates {
     "project-group": process.env.ODOO_PROJECT_URL || undefined,
   };
 }
+
+// Server only: a link that opens a message at its record in Odoo, with an
+// "{id}" placeholder; undefined without ODOO_URL.
+export function readMessageUrlTemplate(): string | undefined {
+  const url = process.env.ODOO_URL?.replace(/\/+$/, "");
+
+  return url ? `${url}/mail/message/{id}` : undefined;
+}
+
+// Server only: the download of an attachment in Odoo, with an "{id}"
+// placeholder; undefined without ODOO_URL.
+export function readAttachmentUrlTemplate(): string | undefined {
+  const url = process.env.ODOO_URL?.replace(/\/+$/, "");
+
+  return url ? `${url}/web/content/{id}?download=true` : undefined;
+}

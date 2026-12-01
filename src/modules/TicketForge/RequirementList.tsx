@@ -4,8 +4,9 @@ import { ArchiveIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/Button";
+import { formatDateTime } from "@/lib/date";
 import { updateRequirement } from "./api";
-import { formatDateTime, getDisplayTitle, type Requirement, SOURCE_LABELS, STATUS_LABELS } from "./requirements";
+import { getDisplayTitle, type Requirement, SOURCE_LABELS, STATUS_LABELS } from "./requirements";
 import styles from "./RequirementList.module.css";
 
 export type RequirementListProps = {

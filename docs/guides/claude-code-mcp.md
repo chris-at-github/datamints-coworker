@@ -1,12 +1,14 @@
-# Ticket Forge in Claude Code (MCP)
+# Co-Worker in Claude Code (MCP)
 
-Claude Code erreicht Ticket Forge über einen MCP-Server der App
-(`/api/mcp`, Streamable HTTP). Claude Code kann Anforderungen anlegen, lesen,
-ändern und nachschärfen. Nach Odoo überträgt nur die App.
+Claude Code erreicht den Co-Worker über einen MCP-Server der App
+(`/api/mcp`, Streamable HTTP, Servername `coworker`). In Ticket Forge kann
+Claude Code Anforderungen anlegen, lesen, ändern und nachschärfen. Nach Odoo
+überträgt nur die App. Über Ticket Access liest Claude Code einzelne
+Odoo-Tickets, die du freigegeben hast.
 
 ## Einrichten
 
-**Problem:** Claude Code soll Ticket Forge in allen eigenen Projekten nutzen.
+**Problem:** Claude Code soll den Co-Worker in allen eigenen Projekten nutzen.
 
 **Vorgehen:**
 
@@ -15,33 +17,38 @@ Claude Code erreicht Ticket Forge über einen MCP-Server der App
 ```bash
 openssl rand -base64 32
 # .env
-TICKET_FORGE_MCP_TOKEN="…"
-TICKET_FORGE_APP_URL="https://datamints-coworker.ddev.site:3000"
+COWORKER_MCP_TOKEN="…"
+COWORKER_APP_URL="https://datamints-coworker.ddev.site:3000"
 ```
 
 2. Server in Claude Code für alle Projekte (Scope `user`) eintragen:
 
 ```bash
-claude mcp add --scope user --transport http ticket-forge \
+claude mcp add --scope user --transport http coworker \
   https://datamints-coworker.ddev.site:3000/api/mcp \
-  --header "Authorization: Bearer <TICKET_FORGE_MCP_TOKEN>"
+  --header "Authorization: Bearer <COWORKER_MCP_TOKEN>"
 ```
 
-3. Prüfen: `claude mcp get ticket-forge` zeigt „✔ Connected“; in einer
+3. Prüfen: `claude mcp get coworker` zeigt „✔ Connected“; in einer
    Sitzung listet `/mcp` den Server mit seinen Tools.
 
 **Hinweise:**
 
-- Ohne `TICKET_FORGE_MCP_TOKEN` antwortet die Route mit 503, mit falschem
+- Ohne `COWORKER_MCP_TOKEN` antwortet die Route mit 503, mit falschem
   Token mit 401. Der Token steht danach in `~/.claude.json`, nie im Repository.
 - Neuer Token: in `.env` ersetzen, Dev-Server neu starten, dann
-  `claude mcp remove ticket-forge -s user` und Schritt 2 wiederholen.
+  `claude mcp remove coworker -s user` und Schritt 2 wiederholen.
+- Umstieg vom früheren Server `ticket-forge`: in `.env`
+  `TICKET_FORGE_MCP_TOKEN` in `COWORKER_MCP_TOKEN` und `TICKET_FORGE_APP_URL`
+  in `COWORKER_APP_URL` umbenennen, Dev-Server neu starten,
+  `claude mcp remove ticket-forge -s user` und Schritt 2 ausführen.
+  Freigegebene Tools in den Einstellungen heißen danach `mcp__coworker__…`.
 - DDEV muss laufen; sonst meldet `claude mcp get` keine Verbindung.
 - Scheitert die Verbindung am Zertifikat von DDEV (mkcert), Claude Code mit
   `NODE_EXTRA_CA_CERTS="$(mkcert -CAROOT)/rootCA.pem"` starten. Bei der
   Einrichtung im November 2026 war das nicht nötig.
 
-## Tools
+## Tools von Ticket Forge
 
 | Tool | Zweck |
 | --- | --- |
@@ -63,3 +70,90 @@ claude mcp add --scope user --transport http ticket-forge \
 - Undo, Archivieren und die Übertragung nach Odoo gibt es nur in der App.
 - Claude Code fragt vor jedem Tool-Aufruf nach Erlaubnis, außer das Tool ist in
   den Einstellungen freigegeben.
+
+## Tickets für Claude Code freigeben (Ticket Access)
+
+**Problem:** Claude Code soll ein Odoo-Ticket lesen, z. B. weil im Commit
+„O-8797“ steht, aber nur, wenn du dieses eine Ticket freigegeben hast.
+
+**Vorgehen:**
+
+1. Claude Code ruft `ticket_access_request` mit der Nummer auf (mit oder ohne
+   Präfix, „O-8797“ oder „8797“). Du kannst es auch direkt darum bitten:
+   „Fordere Zugriff auf O-8797 an.“
+2. Die Anfrage erscheint unter **Ticket Access** als „Pending“; die Sidebar
+   zeigt die Zahl offener Anfragen am Icon.
+3. In der Liste **Grant** klicken. Gibt es zur Nummer ein Helpdesk-Ticket und
+   eine Projektaufgabe, wählst du mit „Grant helpdesk ticket“ bzw. „Grant
+   project task“ das richtige.
+4. Claude Code liest das Ticket mit `ticket_access_read`.
+5. Auf Wunsch schreibt Claude Code eine interne Notiz mit
+   `ticket_access_add_note`, z. B. „Halte den Stand als Notiz in O-8797
+   fest.“ Vor jedem anderen Schreibzugriff fragt es nach.
+6. Unter einer freigegebenen Projektaufgabe legt Claude Code Unteraufgaben an
+   (`ticket_access_create_subtask`), z. B. „Leg für den Safari-Bug eine
+   Unteraufgabe in O-8797 an.“ Die Unteraufgabe ist sofort für Claude Code
+   freigegeben.
+7. Dateien wie Screenshots, Logs oder Excel-Dateien hängt Claude Code an
+   eine neue Notiz, z. B. „Häng den Screenshot mit einer kurzen Erklärung
+   an O-8797.“ Ablauf: `ticket_access_prepare_upload` liefert eine
+   Upload-URL, Claude Code schickt die Datei per `curl` dorthin und übergibt
+   die Upload-ID an `ticket_access_add_note`.
+
+**Hinweise:**
+
+- Benachrichtigungen: In Ticket Access einmal **Enable notifications**
+  klicken. Der Browser meldet dann jede neue Anfrage einzeln mit Nummer und
+  Titel (z. B. „7052: CP Test“), solange ein Co-Worker-Tab offen ist
+  (Abfrage alle 3 Sekunden). Ein Klick öffnet die Übersicht. Anfragen, die
+  beim Laden der Seite schon offen sind, werden nicht erneut gemeldet.
+- **Revoke** beendet eine Freigabe sofort, **Reject** lehnt eine Anfrage ab.
+  Eine Freigabe läuft nicht ab; jede gilt für genau ein Ticket, auch bei
+  Unteraufgaben.
+- Die Detailseite einer Freigabe zeigt das Log aller Aufrufe, auch
+  abgelehnte Lesezugriffe nach einem Widerruf.
+- Eine Freigabe kann Claude Code nie selbst erteilen.
+- Notizen sind immer intern: Follower und Kunde bekommen keine Nachricht.
+  Die Regeln dafür stehen in `prompts/ticket-access/comment.md`. Im Log
+  führt „Note …“ direkt zur Notiz in Odoo.
+- Löschen oder Ändern von Notizen gibt es nicht; das geht in Odoo selbst.
+- Unteraufgaben gibt es nur unter Projektaufgaben und nur eine Ebene tief.
+  Die Felder kommen aus den Standardwerten des Projekts; dazu: niemand
+  zugewiesen, erste Phase, Priorität der Elternaufgabe, „In Projekt
+  anzeigen“ gesetzt. Frist: die der Elternaufgabe, wenn sie noch in der
+  Zukunft liegt, sonst heute + 7 Tage; eine abgelaufene Frist meldet Claude
+  Code. Die Regeln stehen in `prompts/ticket-access/subtask.md`.
+- Claude Code ändert nur Unteraufgaben, die es selbst angelegt hat (laut
+  Log), und überarbeitet dabei den vorhandenen Text. Löschen geht nur in
+  Odoo selbst.
+- In der Übersicht steht eine angelegte Unteraufgabe als eigene Freigabe mit
+  Link zur Freigabe der Elternaufgabe; ein Widerruf der Elternaufgabe lässt
+  sie bestehen. Im Log führt „Task …“ direkt zur Aufgabe in Odoo.
+- Dateien: erlaubt sind PNG, JPG/JPEG, WebP, GIF, PDF, XLSX, CSV, TXT, LOG,
+  JSON und MD bis 5 MB; der Inhalt muss zur Endung passen. Die Datei geht
+  per `curl` an den Co-Worker statt als Base64 durch das Modell; so braucht
+  `curl` weder den MCP-Token noch eine Umgebungsvariable.
+- Die Upload-URL gilt 10 Minuten und genau einmal. Bis zur Notiz liegt die
+  Datei in `tmp/ticket-access-uploads/` (nicht in Git), höchstens eine
+  Stunde; danach und direkt nach dem Anhängen wird sie gelöscht. Es gibt
+  keinen Cronjob: Abgelaufenes räumt der nächste Upload- oder Notiz-Aufruf
+  mit weg.
+- Dateien gibt es nur zusammen mit einer neuen Notiz, die sie kurz erklärt;
+  Anhänge ändern oder löschen geht nur in Odoo. Im Log führt „File …“ zum
+  Download in Odoo.
+- `ticket_access_read_attachment` liest jeden Anhang des Tickets, auch von
+  Kunden: Bilder als Bild, Textdateien als Text (ab 100 KB gekürzt), PDF,
+  XLSX und Dateien über 5 MB nur als Metadaten.
+
+| Tool | Zweck |
+| --- | --- |
+| `ticket_access_request` | Freigabe für eine Nummer anfordern; optional `type` (`helpdesk`/`project`) |
+| `list_ticket_access` | Aktive Freigaben |
+| `ticket_access_read` | Ticket als Markdown: Beschreibungen, Unterhaltung mit internen Notizen (je Nachricht die Odoo-ID), Anhänge, Unteraufgaben; eigene Notizen und Unteraufgaben markiert |
+| `ticket_access_comment_rules` | Regeln für interne Notizen |
+| `ticket_access_add_note` | Interne Notiz als Markdown anlegen, optional mit Upload-IDs als Anhänge |
+| `ticket_access_prepare_upload` | Einmalige Upload-URL und `curl`-Befehl für eine Datei |
+| `ticket_access_read_attachment` | Einen Anhang lesen: Bild, Text oder Metadaten |
+| `ticket_access_subtask_rules` | Regeln für Unteraufgaben |
+| `ticket_access_create_subtask` | Unteraufgabe unter einer Projektaufgabe anlegen |
+| `ticket_access_update_subtask` | Titel oder Beschreibungen einer eigenen Unteraufgabe überarbeiten |

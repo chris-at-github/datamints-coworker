@@ -1,4 +1,4 @@
-import { ClockIcon, HammerIcon } from "lucide-react";
+import { ClockIcon, HammerIcon, KeyRoundIcon } from "lucide-react";
 import type { IconComponent } from "@/components/Icon/Icon";
 
 // A tool of the Co-Worker with its own route; used by the sidebar, the start
@@ -24,8 +24,17 @@ export const TICKET_FORGE_AREA: Area = {
   description: "Turn customer requirements from meeting notes or emails into Odoo tickets.",
 };
 
+export const TICKET_ACCESS_AREA: Area = {
+  name: "Ticket Access",
+  path: "/ticket-access",
+  icon: KeyRoundIcon,
+  description: "Release single Odoo tickets for Claude Code and see what it did with them.",
+};
+
 // Groups of the sidebar; a group without a name shows no heading.
-export const AREA_GROUPS: { name?: string; areas: Area[] }[] = [{ areas: [TIMESHEET_AREA, TICKET_FORGE_AREA] }];
+export const AREA_GROUPS: { name?: string; areas: Area[] }[] = [
+  { areas: [TIMESHEET_AREA, TICKET_FORGE_AREA, TICKET_ACCESS_AREA] },
+];
 
 export const AREAS = AREA_GROUPS.flatMap((group) => group.areas);
 

@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "@/components/Icon/Icon";
-import { AREA_GROUPS, isAreaActive } from "@/lib/areas";
+import { AREA_GROUPS, isAreaActive, TICKET_ACCESS_AREA } from "@/lib/areas";
+import { usePendingAccessCount } from "@/modules/TicketAccess/usePendingAccessCount";
 import styles from "./Sidebar.module.css";
 
-// Fixed navigation between the tools; the client only needs the path to mark
-// the active entry.
+// Fixed navigation between the tools; the client needs the path to mark the
+// active entry and polls the pending requests of Ticket Access for its badge.
 export function Sidebar() {
   const pathname = usePathname();
+  const pendingCount = usePendingAccessCount();
 
   return (
     <nav className={styles.sidebar} aria-label="Tools">
@@ -24,8 +26,18 @@ export function Sidebar() {
                   className={styles.sidebar__link}
                   aria-current={isAreaActive(area, pathname) ? "page" : undefined}
                 >
-                  <Icon icon={area.icon} />
+                  <span className={styles.sidebar__icon}>
+                    <Icon icon={area.icon} />
+                    {area === TICKET_ACCESS_AREA && pendingCount > 0 && (
+                      <span className={styles.sidebar__badge} aria-hidden="true">
+                        {pendingCount}
+                      </span>
+                    )}
+                  </span>
                   {area.name}
+                  {area === TICKET_ACCESS_AREA && pendingCount > 0 && (
+                    <span className="visually-hidden">, {pendingCount} pending</span>
+                  )}
                 </Link>
               </li>
             ))}

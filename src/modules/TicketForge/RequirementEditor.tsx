@@ -6,11 +6,12 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button } from "@/components/Button";
 import { Field } from "@/components/Field";
 import { Menu } from "@/components/Menu";
+import { formatDateTime } from "@/lib/date";
 import { usePendingSaves } from "@/lib/use-pending-saves";
 import { prepareRequirement, undoPreparation, updateRequirement } from "./api";
 import { RequirementAiPanel } from "./RequirementAiPanel";
 import { RequirementOdooPanel } from "./RequirementOdooPanel";
-import { formatDateTime, getDisplayTitle, type Requirement, SOURCE_LABELS, STATUS_LABELS, UNTITLED } from "./requirements";
+import { getDisplayTitle, type Requirement, SOURCE_LABELS, STATUS_LABELS, UNTITLED } from "./requirements";
 import styles from "./RequirementForm.module.css";
 
 type TextField = "title" | "description" | "internalDescription";

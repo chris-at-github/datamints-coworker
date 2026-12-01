@@ -1,6 +1,8 @@
 // Converts the Markdown of a requirement to the HTML Odoo's editor writes
-// itself, so checklists stay checkable and the text stays editable in Odoo.
+// itself, so checklists stay checkable and the text stays editable in Odoo,
+// and Odoo's HTML back to Markdown for Claude Code.
 import { Marked, type Token, type Tokens } from "marked";
+import TurndownService from "turndown";
 
 function escapeHtml(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -69,4 +71,43 @@ export function originalToOdooHtml(heading: string, rawText: string): string {
     .map((paragraph) => `<p>${escapeHtml(paragraph).replace(/\n/g, "<br>")}</p>`);
 
   return `<h2>${escapeHtml(heading)}</h2>${paragraphs.join("")}`;
+}
+
+// Odoo HTML to Markdown, the way back of markdownToOdooHtml: checklist items
+// become "- [ ]" or "- [x]", lists and links stay. Tables stay HTML, since
+// Markdown tables cannot hold lists or line breaks in cells.
+const turndown = new TurndownService({ headingStyle: "atx", bulletListMarker: "-", codeBlockStyle: "fenced" });
+
+turndown.keep(["table"]);
+
+const hasClass = (node: Node | null, name: string) => (node as HTMLElement | null)?.classList?.contains(name) === true;
+const lineEnd = (node: Node) => (node.nextSibling ? "\n" : "");
+
+// Odoo's editor also writes a nested list as its own <li class="oe-nested">
+// next to the items instead of inside one; it is indented without a marker.
+turndown.addRule("nested-list-item", {
+  filter: (node) => node.nodeName === "LI" && hasClass(node, "oe-nested"),
+  replacement: (content, node) => `    ${content.trim().replace(/\n/g, "\n    ")}${lineEnd(node)}`,
+});
+
+turndown.addRule("checklist-item", {
+  filter: (node) => node.nodeName === "LI" && hasClass(node.parentNode, "o_checklist") && !hasClass(node, "oe-nested"),
+  replacement: (content, node) => {
+    const checkbox = hasClass(node, "o_checked") ? "[x]" : "[ ]";
+    // Odoo wraps the text of an item with a nested list in a <div>; the blank
+    // line it produces goes, and nested lines are indented below the item.
+    const text = content.trim().replace(/\n{2,}/g, "\n").replace(/\n/g, "\n    ");
+
+    return `- ${checkbox} ${text}${lineEnd(node)}`;
+  },
+});
+
+turndown.addRule("strikethrough", {
+  filter: ["del", "s"],
+  replacement: (content) => `~~${content}~~`,
+});
+
+export function odooHtmlToMarkdown(html: string | false | null | undefined): string {
+  // Odoo answers an empty html field as false.
+  return html ? turndown.turndown(html).trim() : "";
 }
