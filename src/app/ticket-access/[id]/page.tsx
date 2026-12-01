@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { readAttachmentUrlTemplate, readMessageUrlTemplate, readTicketUrlTemplates } from "@/lib/odoo";
+import { findDraft } from "@/lib/ticket-access-drafts";
 import { findAccess, findAccessLog } from "@/lib/ticket-access-repository";
 import type { TicketAccess } from "@/modules/TicketAccess/access";
 import { TicketAccessDetail } from "@/modules/TicketAccess/TicketAccessDetail";
@@ -30,5 +31,7 @@ export default async function TicketAccessDetailPage({ params }: PageProps<"/tic
     "ir.attachment": readAttachmentUrlTemplate(),
   };
 
-  return <TicketAccessDetail access={access} log={await findAccessLog(id)} recordUrlTemplates={recordUrlTemplates} />;
+  const [log, draft] = await Promise.all([findAccessLog(id), findDraft(id)]);
+
+  return <TicketAccessDetail access={access} log={log} draft={draft} recordUrlTemplates={recordUrlTemplates} />;
 }

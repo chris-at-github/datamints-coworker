@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { mergeClassName } from "@/lib/class-names";
 import { formatDateTime } from "@/lib/date";
-import { ACCESS_STATUS_LABELS, type AccessLogEntry, type TicketAccess } from "./access";
+import { ACCESS_STATUS_LABELS, type AccessLogEntry, MESSAGE_SENT_TOOL, type MessageDraft, type TicketAccess } from "./access";
 import { AccessTicket } from "./AccessTicket";
+import { MessageDraftPanel } from "./MessageDraftPanel";
 import styles from "./TicketAccess.module.css";
 import { TicketAccessActions } from "./TicketAccessActions";
 
@@ -10,6 +11,8 @@ export type TicketAccessDetailProps = {
   access: TicketAccess;
   // Latest call first.
   log: AccessLogEntry[];
+  // The open customer message draft; null without one.
+  draft: MessageDraft | null;
   // Links into Odoo per model with an "{id}" placeholder; no link without one.
   recordUrlTemplates?: Partial<Record<string, string>>;
 };
@@ -28,7 +31,8 @@ function CreatedRecord({ entry, recordUrlTemplates }: { entry: AccessLogEntry; r
     return "–";
   }
 
-  const link = RECORD_LINKS[entry.odooModel];
+  // A sent customer message is a mail.message like a note.
+  const link = entry.tool === MESSAGE_SENT_TOOL ? { ...RECORD_LINKS[entry.odooModel], label: "Message" } : RECORD_LINKS[entry.odooModel];
   const template = recordUrlTemplates?.[entry.odooModel];
 
   if (!link || !template) {
@@ -48,7 +52,7 @@ function CreatedRecord({ entry, recordUrlTemplates }: { entry: AccessLogEntry; r
 }
 
 // One release with its dates, actions and the log of its MCP calls.
-export function TicketAccessDetail({ access, log, recordUrlTemplates }: TicketAccessDetailProps) {
+export function TicketAccessDetail({ access, log, draft, recordUrlTemplates }: TicketAccessDetailProps) {
   return (
     <div className={styles["ticket-access__detail"]}>
       <p>
@@ -88,6 +92,12 @@ export function TicketAccessDetail({ access, log, recordUrlTemplates }: TicketAc
         </dl>
         <TicketAccessActions access={access} />
       </section>
+      {draft && access.status === "active" && (
+        <section className={styles["ticket-access__section"]}>
+          <h2 className="display display--layout-2">Customer message</h2>
+          <MessageDraftPanel key={draft.draftedAt} accessId={access.id} draft={draft} />
+        </section>
+      )}
       <section className={styles["ticket-access__section"]}>
         <h2 className="display display--layout-2">Log</h2>
         {log.length === 0 ? (
@@ -109,9 +119,7 @@ export function TicketAccessDetail({ access, log, recordUrlTemplates }: TicketAc
               {log.map((entry) => (
                 <tr key={entry.id}>
                   <td className={styles["ticket-access__date"]}>{formatDateTime(entry.createdAt)}</td>
-                  <td>
-                    <code>{entry.tool}</code>
-                  </td>
+                  <td>{entry.tool === MESSAGE_SENT_TOOL ? entry.tool : <code>{entry.tool}</code>}</td>
                   <td>{entry.ok ? "OK" : "Failed"}</td>
                   <td>
                     <CreatedRecord entry={entry} recordUrlTemplates={recordUrlTemplates} />

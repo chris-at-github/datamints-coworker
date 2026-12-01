@@ -1,4 +1,4 @@
-import type { TicketAccess } from "./access";
+import type { MessageDraft, MessageRecipient, TicketAccess } from "./access";
 
 // Throws with the server's message if it sent one, e.g. a ticket gone from Odoo.
 async function requestAccess(url: string, body?: unknown): Promise<TicketAccess> {
@@ -28,4 +28,58 @@ export function grantAccess(id: string, candidate?: string): Promise<TicketAcces
 
 export function revokeAccess(id: string): Promise<TicketAccess> {
   return requestAccess(accessUrl(id, "revoke"));
+}
+
+// A failed request with the server's message; recipients come with a 409 of
+// the send route when Odoo's recipients changed.
+export class DraftRequestError extends Error {
+  constructor(
+    message: string,
+    readonly recipients?: MessageRecipient[],
+  ) {
+    super(message);
+    this.name = "DraftRequestError";
+  }
+}
+
+async function requestJson<T>(url: string, init: RequestInit = {}): Promise<T> {
+  const response = await fetch(url, {
+    ...init,
+    headers: init.body ? { "Content-Type": "application/json" } : undefined,
+    cache: "no-store",
+  });
+  const body = (await response.json().catch(() => null)) as (T & { error?: string; recipients?: MessageRecipient[] }) | null;
+
+  if (!response.ok) {
+    throw new DraftRequestError(body?.error ?? `${init.method ?? "GET"} ${url} failed with status ${response.status}`, body?.recipients);
+  }
+
+  return body as T;
+}
+
+export async function readRecipients(id: string): Promise<MessageRecipient[]> {
+  return (await requestJson<{ recipients: MessageRecipient[] }>(accessUrl(id, "recipients"))).recipients;
+}
+
+export async function saveDraft(id: string, message: string): Promise<MessageDraft> {
+  const body = JSON.stringify({ message });
+
+  return (await requestJson<{ draft: MessageDraft }>(accessUrl(id, "draft"), { method: "PUT", body })).draft;
+}
+
+export async function discardDraft(id: string): Promise<void> {
+  const response = await fetch(accessUrl(id, "draft"), { method: "DELETE" });
+
+  if (!response.ok) {
+    const error = (await response.json().catch(() => null)) as { error?: string } | null;
+
+    throw new DraftRequestError(error?.error ?? `Discarding failed with status ${response.status}`);
+  }
+}
+
+// Sends the text and the recipients the dialog showed.
+export async function sendDraft(id: string, message: string, recipients: MessageRecipient[]): Promise<number> {
+  const body = JSON.stringify({ message, recipients: recipients.map(({ partnerId, delivery }) => ({ partnerId, delivery })) });
+
+  return (await requestJson<{ messageId: number }>(accessUrl(id, "draft/send"), { method: "POST", body })).messageId;
 }

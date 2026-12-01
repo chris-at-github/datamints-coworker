@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { TICKET_ACCESS_AREA } from "@/lib/areas";
-import { formatPendingRequest, type PendingRequest } from "./access";
+import { formatOpenDraft, formatPendingRequest, type OpenDraft, type PendingRequest } from "./access";
 
 const POLL_INTERVAL = 3_000;
 
@@ -13,28 +13,28 @@ export function notifyAccessChanged(): void {
   window.dispatchEvent(new Event(ACCESS_CHANGED_EVENT));
 }
 
-// Shows a browser notification for one request if the user allowed it; the
-// tag per request lets the browser replace a duplicate from another tab. A
-// click opens the area.
-function showNotification(request: PendingRequest): void {
+// Shows a browser notification if the user allowed it; the tag lets the
+// browser replace a duplicate from another tab. A click opens the path.
+function showNotification(body: string, tag: string, path: string): void {
   if (!("Notification" in window) || Notification.permission !== "granted") {
     return;
   }
 
-  const notification = new Notification("Ticket Access", {
-    body: formatPendingRequest(request),
-    tag: `ticket-access-${request.id}`,
-  });
+  const notification = new Notification("Ticket Access", { body, tag });
 
   notification.onclick = () => {
     window.focus();
-    window.location.assign(TICKET_ACCESS_AREA.path);
+    window.location.assign(path);
   };
 }
 
-// The number of pending requests, polled while a Co-Worker tab is open; every
-// request that is new since the last poll gets its own notification. The
-// first answer only sets the base, so a reload does not notify again.
+// A draft written again by Claude Code gets a new key and notifies again.
+const draftKey = (draft: OpenDraft) => `draft-${draft.accessId}-${draft.draftedAt}`;
+
+// The number of pending requests and open customer message drafts, polled
+// while a Co-Worker tab is open; every request and every new or overwritten
+// draft since the last poll gets its own notification. The first answer only
+// sets the base, so a reload does not notify again.
 export function usePendingAccessCount(): number {
   const [count, setCount] = useState(0);
   const seenIds = useRef<Set<string> | null>(null);
@@ -50,17 +50,22 @@ export function usePendingAccessCount(): number {
           return;
         }
 
-        const { requests } = (await response.json()) as { requests: PendingRequest[] };
+        const { requests, drafts } = (await response.json()) as { requests: PendingRequest[]; drafts: OpenDraft[] };
 
         if (seenIds.current !== null) {
           const seen = seenIds.current;
 
-          requests.filter((request) => !seen.has(request.id)).forEach(showNotification);
+          requests
+            .filter((request) => !seen.has(request.id))
+            .forEach((request) => showNotification(formatPendingRequest(request), `ticket-access-${request.id}`, TICKET_ACCESS_AREA.path));
+          drafts
+            .filter((draft) => !seen.has(draftKey(draft)))
+            .forEach((draft) => showNotification(formatOpenDraft(draft), draftKey(draft), `${TICKET_ACCESS_AREA.path}/${draft.accessId}`));
         }
 
-        // Only the current requests, so the set does not grow over time.
-        seenIds.current = new Set(requests.map((request) => request.id));
-        setCount(requests.length);
+        // Only the current keys, so the set does not grow over time.
+        seenIds.current = new Set([...requests.map((request) => request.id), ...drafts.map(draftKey)]);
+        setCount(requests.length + drafts.length);
       } catch (error) {
         // The next poll tries again, e.g. while the dev server restarts.
         console.error(error);

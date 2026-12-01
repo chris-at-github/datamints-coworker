@@ -1,11 +1,13 @@
 // Server only: reads a released ticket from Odoo as Markdown for Claude Code
 // and writes its internal notes and subtasks.
 import { readTicketUrlTemplates } from "@/lib/odoo";
-import { callOdoo, getOdooTimeZone } from "@/lib/odoo-client";
+import { callOdoo, getOdooTimeZone, getOdooUid } from "@/lib/odoo-client";
 import { markdownToOdooHtml, odooHtmlToMarkdown } from "@/lib/odoo-html";
 import { completeSaleLine, getNewTicketValues, ODOO_MODELS } from "@/lib/odoo-new-ticket";
 import { getFileType, MAX_FILE_BYTES } from "@/lib/ticket-access-files";
 import { TicketAccessError } from "@/lib/ticket-access-repository";
+import type { MessageRecipient } from "@/modules/TicketAccess/access";
+import { messageToHtml } from "@/modules/TicketAccess/message";
 import type { Ticket, TicketType } from "@/modules/Timesheet/entries";
 
 // Odoo answers many2one fields as [id, display name], or false if empty.
@@ -435,4 +437,104 @@ export async function createSubtask(parent: Ticket, content: SubtaskContent): Pr
 // out stay as they are.
 export async function updateTask(ticket: Ticket, content: SubtaskContent): Promise<void> {
   await callOdoo("project.task", "write", { ids: [ticket.odooId], vals: toTaskValues(content) });
+}
+
+// The subtype of messages to the customer ("Discussions"); its name is
+// translated, so it is found by its XML id. Asked once per server process.
+let commentSubtypePromise: Promise<number> | null = null;
+
+function getCommentSubtype(): Promise<number> {
+  commentSubtypePromise ??= callOdoo<{ res_id: number }[]>("ir.model.data", "search_read", {
+    domain: [
+      ["module", "=", "mail"],
+      ["name", "=", "mt_comment"],
+    ],
+    fields: ["res_id"],
+  })
+    .then(([data]) => {
+      if (!data) {
+        throw new Error("Odoo has no subtype mail.mt_comment.");
+      }
+
+      return data.res_id;
+    })
+    .catch((error: unknown) => {
+      commentSubtypePromise = null;
+      throw error;
+    });
+
+  return commentSubtypePromise;
+}
+
+// The recipients of a customer message as Odoo determines them: the
+// followers subscribed to "Discussions" without the author (the API user).
+// Internal users get an email or an inbox notification by their setting;
+// portal users and partners without a user get an email.
+export async function readMessageRecipients(ticket: Ticket): Promise<MessageRecipient[]> {
+  const [followers, subtypeId, uid] = await Promise.all([
+    callOdoo<{ partner_id: Many2One; subtype_ids: number[] }[]>("mail.followers", "search_read", {
+      domain: [
+        ["res_model", "=", ODOO_MODELS[ticket.type]],
+        ["res_id", "=", ticket.odooId],
+      ],
+      fields: ["partner_id", "subtype_ids"],
+    }),
+    getCommentSubtype(),
+    getOdooUid(),
+  ]);
+  const [author] = await callOdoo<{ partner_id: Many2One }[]>("res.users", "read", { ids: [uid], fields: ["partner_id"] });
+  const authorId = author?.partner_id ? author.partner_id[0] : null;
+  const partnerIds = followers.flatMap(({ partner_id, subtype_ids }) =>
+    partner_id && subtype_ids.includes(subtypeId) && partner_id[0] !== authorId ? [partner_id[0]] : [],
+  );
+
+  if (partnerIds.length === 0) {
+    return [];
+  }
+
+  const partners = await callOdoo<{ id: number; name: string; email: string | false; user_ids: number[] }[]>("res.partner", "read", {
+    ids: partnerIds,
+    fields: ["name", "email", "user_ids"],
+  });
+  const userIds = partners.flatMap((partner) => partner.user_ids);
+  const inboxUsers = new Set(
+    userIds.length > 0
+      ? (
+          await callOdoo<{ id: number; notification_type: string; share: boolean }[]>("res.users", "read", {
+            ids: userIds,
+            fields: ["notification_type", "share"],
+          })
+        )
+          .filter((user) => !user.share && user.notification_type === "inbox")
+          .map((user) => user.id)
+      : [],
+  );
+
+  return partners
+    .map((partner) => ({
+      partnerId: partner.id,
+      name: partner.name,
+      email: partner.email || "",
+      delivery: partner.user_ids.some((id) => inboxUsers.has(id)) ? ("inbox" as const) : ("email" as const),
+    }))
+    .sort((first, second) => first.name.localeCompare(second.name));
+}
+
+// Posts the draft as a message to the customer: Odoo emails it to the
+// followers and shows it in the conversation. Returns the message id.
+export async function sendCustomerMessage(ticket: Ticket, markdown: string): Promise<number> {
+  const posted = await callOdoo<number | number[]>(ODOO_MODELS[ticket.type], "message_post", {
+    ids: [ticket.odooId],
+    body: messageToHtml(markdown),
+    body_is_html: true,
+    message_type: "comment",
+    subtype_xmlid: "mail.mt_comment",
+  });
+  const messageId = Array.isArray(posted) ? posted[0] : posted;
+
+  if (typeof messageId !== "number") {
+    throw new Error(`Odoo sent the message on ${ticket.number} but answered no message id.`);
+  }
+
+  return messageId;
 }

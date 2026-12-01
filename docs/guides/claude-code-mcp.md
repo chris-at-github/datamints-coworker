@@ -99,6 +99,9 @@ claude mcp add --scope user --transport http coworker \
    an O-8797.“ Ablauf: `ticket_access_prepare_upload` liefert eine
    Upload-URL, Claude Code schickt die Datei per `curl` dorthin und übergibt
    die Upload-ID an `ticket_access_add_note`.
+8. Eine Nachricht an den Kunden bereitet Claude Code nur als Entwurf vor
+   (`ticket_access_draft_message`), z. B. „Entwirf eine Antwort an den Kunden
+   in O-8797.“ Senden kannst nur du auf der Detailseite der Freigabe.
 
 **Hinweise:**
 
@@ -141,6 +144,20 @@ claude mcp add --scope user --transport http coworker \
 - Dateien gibt es nur zusammen mit einer neuen Notiz, die sie kurz erklärt;
   Anhänge ändern oder löschen geht nur in Odoo. Im Log führt „File …“ zum
   Download in Odoo.
+- Kundennachricht: In der Übersicht steht „Draft to check“, der Browser
+  meldet „Draft: <Nummer> <Titel>“ (Klick öffnet die Detailseite). Dort
+  stehen Text (Markdown), Vorschau und die Empfänger; „Send …“ zeigt beides
+  noch einmal zur Bestätigung, „Discard“ löscht den Entwurf.
+- Empfänger bestimmt allein Odoo: alle Follower mit dem Abo „Diskussionen“
+  außer dir. Falsche Empfänger (z. B. `rechnung@`) in Odoo als Follower
+  entfernen, dann „Reload“. Ändern sich die Empfänger zwischen Dialog und
+  Senden, sendet der Co-Worker nicht und zeigt die neue Liste.
+- Erlaubt sind Absätze, Zeilenumbrüche, Listen, fett/kursiv und Links
+  (`http`, `https`, `mailto`); Überschriften, Tabellen, Code, Zitate und
+  Bilder lehnt der Co-Worker ab. Die Signatur von Odoo kommt beim Versand
+  dazu und fehlt in der Vorschau. Je Ticket gibt es einen Entwurf; ein neuer
+  von Claude Code überschreibt ihn, auch deine Änderungen. Die Regeln stehen
+  in `prompts/ticket-access/customer-message.md`.
 - `ticket_access_read_attachment` liest jeden Anhang des Tickets, auch von
   Kunden: Bilder als Bild, Textdateien als Text (ab 100 KB gekürzt), PDF,
   XLSX und Dateien über 5 MB nur als Metadaten.
@@ -154,6 +171,8 @@ claude mcp add --scope user --transport http coworker \
 | `ticket_access_add_note` | Interne Notiz als Markdown anlegen, optional mit Upload-IDs als Anhänge |
 | `ticket_access_prepare_upload` | Einmalige Upload-URL und `curl`-Befehl für eine Datei |
 | `ticket_access_read_attachment` | Einen Anhang lesen: Bild, Text oder Metadaten |
+| `ticket_access_message_rules` | Regeln für Nachrichten an den Kunden |
+| `ticket_access_draft_message` | Entwurf einer Kundennachricht speichern (senden nur in der App) |
 | `ticket_access_subtask_rules` | Regeln für Unteraufgaben |
 | `ticket_access_create_subtask` | Unteraufgabe unter einer Projektaufgabe anlegen |
 | `ticket_access_update_subtask` | Titel oder Beschreibungen einer eigenen Unteraufgabe überarbeiten |

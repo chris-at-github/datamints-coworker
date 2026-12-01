@@ -36,7 +36,7 @@ export function Sidebar() {
                   </span>
                   {area.name}
                   {area === TICKET_ACCESS_AREA && pendingCount > 0 && (
-                    <span className="visually-hidden">, {pendingCount} pending</span>
+                    <span className="visually-hidden">, {pendingCount} waiting for you</span>
                   )}
                 </Link>
               </li>

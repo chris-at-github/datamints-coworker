@@ -21,6 +21,7 @@ const ACCESS_QUERY = {
     ticket: { select: TICKET_SELECT },
     parentTicket: { select: TICKET_SELECT },
     parent: { select: { id: true, ticket: { select: TICKET_SELECT } } },
+    draft: { select: { draftedAt: true } },
   },
 } as const;
 
@@ -39,6 +40,7 @@ function toAccess({
   grantedAt,
   revokedAt,
   lastActivityAt,
+  draft,
   ...values
 }: AccessRow): TicketAccess {
   return {
@@ -52,6 +54,7 @@ function toAccess({
     grantedAt: iso(grantedAt),
     revokedAt: iso(revokedAt),
     lastActivityAt: iso(lastActivityAt),
+    draftedAt: iso(draft?.draftedAt ?? null),
   };
 }
 

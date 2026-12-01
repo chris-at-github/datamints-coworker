@@ -55,6 +55,9 @@ function AccessTable({ accesses }: TicketAccessListProps) {
               <span className={styles["ticket-access__status"]} data-status={access.status}>
                 {ACCESS_STATUS_LABELS[access.status]}
               </span>
+              {access.draftedAt && access.status === "active" && (
+                <span className={styles["ticket-access__draft"]}> · Draft to check</span>
+              )}
             </td>
             <td className={styles["ticket-access__date"]}>{formatOptional(access.grantedAt)}</td>
             <td className={styles["ticket-access__date"]}>{formatOptional(access.lastActivityAt)}</td>

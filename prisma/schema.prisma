@@ -159,6 +159,7 @@ model TicketAccess {
   lastActivityAt  DateTime?
   logs            TicketAccessLog[]
   uploads         TicketAccessUpload[]
+  draft           TicketAccessDraft?
 
   @@index([status])
 }
@@ -202,4 +203,18 @@ model TicketAccessUpload {
   expiresAt  DateTime
 
   @@index([expiresAt])
+}
+
+// The draft of a customer message Claude Code prepared for a released ticket;
+// the user checks and sends it in the Co-Worker. One per release, so a new
+// draft overwrites; sent and discarded drafts are deleted.
+model TicketAccessDraft {
+  id        String       @id
+  accessId  String       @unique
+  access    TicketAccess @relation(fields: [accessId], references: [id], onDelete: Cascade)
+  // Markdown with paragraphs, lists, bold and links only.
+  message   String
+  // Set whenever Claude Code writes the draft; a new value notifies the user.
+  draftedAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
 }

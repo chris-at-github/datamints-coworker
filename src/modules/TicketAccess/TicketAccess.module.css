@@ -49,6 +49,12 @@
   }
 }
 
+/* An open customer message draft waits for the user like a pending request. */
+.ticket-access__draft {
+  color: var(--font-color-important);
+  font-weight: var(--font-weight-bold);
+}
+
 .ticket-access__summary {
   display: grid;
   grid-template-columns: max-content 1fr;

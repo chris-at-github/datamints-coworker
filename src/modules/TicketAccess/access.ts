@@ -31,6 +31,8 @@ export type TicketAccess = {
   grantedAt: string | null;
   revokedAt: string | null;
   lastActivityAt: string | null;
+  // When Claude Code last wrote the open customer message draft; null without one.
+  draftedAt: string | null;
 };
 
 export type AccessLogEntry = {
@@ -71,3 +73,36 @@ export function formatPendingRequest({ number, titles }: PendingRequest): string
 
   return `${number}: ${titles.join(" / ")}${suffix}`;
 }
+
+// The open customer message draft of a release.
+export type MessageDraft = {
+  // Markdown, see message.ts for the allowed format.
+  message: string;
+  draftedAt: string;
+  updatedAt: string;
+};
+
+// A draft waiting for the user, as the sidebar polls it for notifications;
+// a new draftedAt means Claude Code wrote it again.
+export type OpenDraft = {
+  accessId: string;
+  number: string;
+  title: string;
+  draftedAt: string;
+};
+
+export const formatOpenDraft = ({ number, title }: OpenDraft) => `Draft: ${number} ${title}`;
+
+// Who gets a customer message as Odoo determines it when sending.
+export type MessageRecipient = {
+  partnerId: number;
+  name: string;
+  // Empty if the partner has no email address.
+  email: string;
+  // "inbox": an internal user who reads notifications in Odoo instead of email.
+  delivery: "email" | "inbox";
+};
+
+// The log entry of a customer message the user sent in the Co-Worker; not an
+// MCP tool, but kept in the same log.
+export const MESSAGE_SENT_TOOL = "Message sent";
