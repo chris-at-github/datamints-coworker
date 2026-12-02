@@ -1,17 +1,9 @@
 "use client";
 
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { TICKET_ACCESS_AREA } from "@/lib/areas";
+import { isAreaActive, TICKET_ACCESS_AREA } from "@/lib/areas";
 import { formatOpenDraft, formatPendingRequest, type OpenDraft, type PendingRequest } from "./access";
-
-const POLL_INTERVAL = 3_000;
-
-// Sent after the user granted, rejected or revoked, so the count updates at once.
-export const ACCESS_CHANGED_EVENT = "ticket-access-changed";
-
-export function notifyAccessChanged(): void {
-  window.dispatchEvent(new Event(ACCESS_CHANGED_EVENT));
-}
 
 // Shows a browser notification if the user allowed it; the tag lets the
 // browser replace a duplicate from another tab. A click opens the path.
@@ -31,13 +23,25 @@ function showNotification(body: string, tag: string, path: string): void {
 // A draft written again by Claude Code gets a new key and notifies again.
 const draftKey = (draft: OpenDraft) => `draft-${draft.accessId}-${draft.draftedAt}`;
 
-// The number of pending requests and open customer message drafts, polled
-// while a Co-Worker tab is open; every request and every new or overwritten
-// draft since the last poll gets its own notification. The first answer only
-// sets the base, so a reload does not notify again.
+// The number of pending requests and open customer message drafts. The
+// server pushes a change event over Server-Sent Events whenever Ticket Access
+// data changes; the hook then reads the pending items once, notifies about
+// every request and every new or overwritten draft since the last read and
+// renders an open Ticket Access page again. The first read only sets the
+// base, so a reload does not notify again. EventSource reconnects by itself,
+// e.g. after a dev server restart, and every (re)open reads once to catch up.
 export function usePendingAccessCount(): number {
+  const router = useRouter();
+  const pathname = usePathname();
   const [count, setCount] = useState(0);
   const seenIds = useRef<Set<string> | null>(null);
+
+  // Read in the event handler, so a navigation does not reconnect.
+  const isOnTicketAccess = useRef(false);
+
+  useEffect(() => {
+    isOnTicketAccess.current = isAreaActive(TICKET_ACCESS_AREA, pathname);
+  }, [pathname]);
 
   useEffect(() => {
     let isActive = true;
@@ -67,23 +71,27 @@ export function usePendingAccessCount(): number {
         seenIds.current = new Set([...requests.map((request) => request.id), ...drafts.map(draftKey)]);
         setCount(requests.length + drafts.length);
       } catch (error) {
-        // The next poll tries again, e.g. while the dev server restarts.
+        // The next event or reconnect tries again.
         console.error(error);
       }
     }
 
-    void load();
-    const interval = window.setInterval(() => void load(), POLL_INTERVAL);
-    const handleChange = () => void load();
+    const events = new EventSource("/api/ticket-access/events");
 
-    window.addEventListener(ACCESS_CHANGED_EVENT, handleChange);
+    events.onopen = () => void load();
+    events.addEventListener("change", () => {
+      void load();
+
+      if (isOnTicketAccess.current) {
+        router.refresh();
+      }
+    });
 
     return () => {
       isActive = false;
-      window.clearInterval(interval);
-      window.removeEventListener(ACCESS_CHANGED_EVENT, handleChange);
+      events.close();
     };
-  }, []);
+  }, [router]);
 
   return count;
 }

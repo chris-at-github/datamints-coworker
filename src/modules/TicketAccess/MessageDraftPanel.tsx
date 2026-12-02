@@ -10,7 +10,6 @@ import type { MessageDraft, MessageRecipient } from "./access";
 import { discardDraft, DraftRequestError, readRecipients, saveDraft, sendDraft } from "./api";
 import { checkMessage, messageToHtml } from "./message";
 import styles from "./MessageDraftPanel.module.css";
-import { notifyAccessChanged } from "./usePendingAccessCount";
 
 export type MessageDraftPanelProps = {
   accessId: string;
@@ -151,7 +150,6 @@ export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
     run(async () => {
       await discardDraft(accessId);
       router.refresh();
-      notifyAccessChanged();
     });
 
   function openSend(open: boolean) {
@@ -176,7 +174,6 @@ export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
       await sendDraft(accessId, message, recipients);
       setIsSendOpen(false);
       router.refresh();
-      notifyAccessChanged();
     } catch (sendFailure) {
       // Odoo's recipients changed: show the new list for a new confirmation.
       if (sendFailure instanceof DraftRequestError && sendFailure.recipients) {

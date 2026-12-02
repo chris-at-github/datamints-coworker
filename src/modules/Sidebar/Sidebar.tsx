@@ -8,7 +8,7 @@ import { usePendingAccessCount } from "@/modules/TicketAccess/usePendingAccessCo
 import styles from "./Sidebar.module.css";
 
 // Fixed navigation between the tools; the client needs the path to mark the
-// active entry and polls the pending requests of Ticket Access for its badge.
+// active entry and follows the pending requests of Ticket Access for its badge.
 export function Sidebar() {
   const pathname = usePathname();
   const pendingCount = usePendingAccessCount();

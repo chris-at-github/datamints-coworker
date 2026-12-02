@@ -2,6 +2,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { callOdoo } from "@/lib/odoo-client";
 import { prisma } from "@/lib/prisma";
+import { emitAccessChanged } from "@/lib/ticket-access-events";
 import { findTicketsByNumber, storeTicket } from "@/lib/ticket-picker";
 import { TICKET_SELECT, toTicket } from "@/lib/timesheet-repository";
 import {
@@ -150,6 +151,8 @@ export async function requestAccess(number: string, type?: TicketType): Promise<
     ...ACCESS_QUERY,
   });
 
+  emitAccessChanged();
+
   return toAccess(row);
 }
 
@@ -202,6 +205,7 @@ export async function grantAccess(id: string, candidateKey?: string): Promise<Ti
 
   if (active) {
     await prisma.ticketAccess.update({ where: { id }, data: { status: "revoked", revokedAt: now, candidates: "" } });
+    emitAccessChanged();
 
     return toAccess(active);
   }
@@ -217,6 +221,8 @@ export async function grantAccess(id: string, candidateKey?: string): Promise<Ti
     },
     ...ACCESS_QUERY,
   });
+
+  emitAccessChanged();
 
   return toAccess(row);
 }
@@ -238,6 +244,8 @@ export async function revokeAccess(id: string): Promise<TicketAccess | null> {
     data: { status: "revoked", revokedAt: new Date() },
     ...ACCESS_QUERY,
   });
+
+  emitAccessChanged();
 
   return toAccess(row);
 }
@@ -278,6 +286,7 @@ export async function logAccessCall({ accessId, ...values }: AccessCall): Promis
     prisma.ticketAccessLog.create({ data: { id: crypto.randomUUID(), accessId, ...values, createdAt: now } }),
     ...(accessId ? [prisma.ticketAccess.update({ where: { id: accessId }, data: { lastActivityAt: now } })] : []),
   ]);
+  emitAccessChanged();
 }
 
 export async function findAccessLog(accessId: string): Promise<AccessLogEntry[]> {
@@ -326,6 +335,8 @@ export async function createSubtaskAccess(parent: TicketAccess, odooId: number):
     },
     ...ACCESS_QUERY,
   });
+
+  emitAccessChanged();
 
   return toAccess(row);
 }

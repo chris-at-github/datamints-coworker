@@ -7,7 +7,6 @@ import { getRowKey } from "@/modules/TicketPicker/tickets";
 import type { TicketAccess } from "./access";
 import { grantAccess, revokeAccess } from "./api";
 import styles from "./TicketAccessActions.module.css";
-import { notifyAccessChanged } from "./usePendingAccessCount";
 
 const TYPE_LABELS = { helpdesk: "helpdesk ticket", project: "project task" } as const;
 
@@ -29,7 +28,6 @@ export function TicketAccessActions({ access }: TicketAccessActionsProps) {
     try {
       await action();
       router.refresh();
-      notifyAccessChanged();
     } catch (error) {
       console.error(error);
       setMessage(error instanceof Error ? error.message : "The action failed.");

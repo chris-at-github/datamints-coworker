@@ -54,7 +54,7 @@ export function toTicketDigits(number: string): string | null {
   return match ? match[1] : null;
 }
 
-// A request waiting for the user, as the sidebar polls it for notifications.
+// A request waiting for the user, as the sidebar reads it for notifications.
 export type PendingRequest = {
   id: string;
   number: string;
@@ -82,7 +82,7 @@ export type MessageDraft = {
   updatedAt: string;
 };
 
-// A draft waiting for the user, as the sidebar polls it for notifications;
+// A draft waiting for the user, as the sidebar reads it for notifications;
 // a new draftedAt means Claude Code wrote it again.
 export type OpenDraft = {
   accessId: string;

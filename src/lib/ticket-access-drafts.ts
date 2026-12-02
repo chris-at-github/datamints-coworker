@@ -1,6 +1,7 @@
 // Server only: the customer message drafts of Ticket Access. Claude Code
 // writes a draft, the user edits, sends or discards it; one per release.
 import { prisma } from "@/lib/prisma";
+import { emitAccessChanged } from "@/lib/ticket-access-events";
 import { findAccess, TicketAccessError } from "@/lib/ticket-access-repository";
 import type { MessageDraft, MessageRecipient, OpenDraft, TicketAccess } from "@/modules/TicketAccess/access";
 import { checkMessage } from "@/modules/TicketAccess/message";
@@ -33,6 +34,7 @@ export async function writeDraft(accessId: string, message: string): Promise<{ r
     create: { id: crypto.randomUUID(), accessId, message, draftedAt: now },
     update: { message, draftedAt: now },
   });
+  emitAccessChanged();
 
   return { replaced: existing !== null };
 }
@@ -47,11 +49,14 @@ export async function editDraft(accessId: string, message: string): Promise<Mess
     throw new TicketAccessError("The release has no draft.");
   }
 
+  emitAccessChanged();
+
   return (await findDraft(accessId)) as MessageDraft;
 }
 
 export async function deleteDraft(accessId: string): Promise<void> {
   await prisma.ticketAccessDraft.deleteMany({ where: { accessId } });
+  emitAccessChanged();
 }
 
 // Drafts of active releases waiting for the user, oldest first.
