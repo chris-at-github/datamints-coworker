@@ -3,7 +3,7 @@ import { isIdList, readJsonObject } from "@/lib/request";
 import { deleteDraft, findDraft, findMissingAttachments, requireActiveTicket, sameRecipients } from "@/lib/ticket-access-drafts";
 import { readMessageAttachments, readMessageRecipients, sendCustomerMessage } from "@/lib/ticket-access-odoo";
 import { logAccessCall, TicketAccessError } from "@/lib/ticket-access-repository";
-import { applyStageAfterSending, changeStageLogged } from "@/lib/ticket-access-stage";
+import { applyStageAfterSending, changeStageLogged, isStageOffered } from "@/lib/ticket-access-stage";
 import { isStageAfterSending, MESSAGE_SENT_TOOL, type MessageRecipient, type StageAfterSending } from "@/modules/TicketAccess/access";
 import { checkMessage } from "@/modules/TicketAccess/message";
 
@@ -40,7 +40,7 @@ export async function POST(request: Request, { params }: RouteContext<"/api/tick
     return Response.json(
       {
         error:
-          "message must be a string, attachmentIds a list of ids, stageAfterSending unchanged, acceptance or waiting " +
+          "message must be a string, attachmentIds a list of ids, stageAfterSending unchanged, acceptance, waiting or stage-<id> " +
           "and recipients a list of { partnerId, delivery }",
       },
       { status: 400 },
@@ -68,7 +68,15 @@ export async function POST(request: Request, { params }: RouteContext<"/api/tick
         return Response.json({ error: "The release has no draft; it was sent or discarded already." }, { status: 409 });
       }
 
-      const [recipients, attachments] = await Promise.all([readMessageRecipients(ticket), readMessageAttachments(ticket)]);
+      const [recipients, attachments, isStageAvailable] = await Promise.all([
+        readMessageRecipients(ticket),
+        readMessageAttachments(ticket),
+        isStageOffered(ticket, stageAfterSending),
+      ]);
+
+      if (!isStageAvailable) {
+        return Response.json({ error: "The chosen stage is no longer offered; choose another one." }, { status: 409 });
+      }
 
       if (findMissingAttachments(attachmentIds, attachments).length > 0) {
         return Response.json(

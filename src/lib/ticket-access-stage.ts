@@ -5,7 +5,14 @@
 import { callOdoo } from "@/lib/odoo-client";
 import { ODOO_MODELS } from "@/lib/odoo-new-ticket";
 import { logAccessCall } from "@/lib/ticket-access-repository";
-import { STAGE_CHANGED_TOOL, STAGE_NAMES, type StageAfterSending } from "@/modules/TicketAccess/access";
+import {
+  freeStageId,
+  STAGE_AFTER_SENDING_LABELS,
+  STAGE_CHANGED_TOOL,
+  STAGE_NAMES,
+  type StageAfterSending,
+  type StageOption,
+} from "@/modules/TicketAccess/access";
 import type { Ticket } from "@/modules/Timesheet/entries";
 
 type Many2One = [number, string] | false;
@@ -143,11 +150,45 @@ export async function startWork(ticket: Ticket, resume: boolean): Promise<StageR
   return writeStage(ticket, state, inProgress, START_COMPLETION);
 }
 
-// The stages after sending that exist for the ticket, besides "unchanged".
-export async function readStageOptions(ticket: Ticket): Promise<StageAfterSending[]> {
-  const { stages } = await readStageState(ticket);
+// The stages after sending that the ticket can go to, besides "unchanged":
+// the known ones its team or project has; without any of them all open
+// stages, in Odoo's order. The current stage is never offered, since
+// "unchanged" keeps it. current is the name of the
+// ticket's stage, which "unchanged" keeps.
+export async function readStageChoice(ticket: Ticket): Promise<{ current: string; options: StageOption[] }> {
+  const state = await readStageState(ticket);
 
-  return (["acceptance", "waiting"] as const).filter((key) => findStage(stages, key));
+  return { current: state.current?.name ?? "", options: findStageOptions(state) };
+}
+
+export async function readStageOptions(ticket: Ticket): Promise<StageOption[]> {
+  return findStageOptions(await readStageState(ticket));
+}
+
+function findStageOptions({ current, stages }: StageState): StageOption[] {
+  const known = (["acceptance", "waiting"] as const).filter((key) => findStage(stages, key));
+
+  if (known.length > 0) {
+    return known
+      .filter((key) => findStage(stages, key)?.id !== current?.id)
+      .map((key) => ({ value: key, label: STAGE_AFTER_SENDING_LABELS[key] }));
+  }
+
+  return stages
+    .filter((stage) => !stage.fold && stage.id !== current?.id)
+    .map((stage) => ({ value: `stage-${stage.id}` as const, label: stage.name }));
+}
+
+// Whether the ticket's team or project has the known stage Claude Code
+// proposes; the current stage counts, since writing the draft moves the
+// ticket to "In Bearbeitung" first.
+export async function hasKnownStage(ticket: Ticket, stage: "unchanged" | "acceptance" | "waiting"): Promise<boolean> {
+  return stage === "unchanged" || findStage((await readStageState(ticket)).stages, stage) !== undefined;
+}
+
+// Whether the ticket can go to the stage after sending right now.
+export async function isStageOffered(ticket: Ticket, stage: StageAfterSending): Promise<boolean> {
+  return stage === "unchanged" || (await readStageOptions(ticket)).some((option) => option.value === stage);
 }
 
 // The user sent the customer message and chose the next stage.
@@ -157,13 +198,26 @@ export async function applyStageAfterSending(ticket: Ticket, stage: StageAfterSe
   }
 
   const state = await readStageState(ticket);
-  const target = findStage(state.stages, stage);
+  const freeId = freeStageId(stage);
 
-  if (!target) {
-    return missing(state, stage);
+  // A free stage keeps the completion; it must still be an open stage of the
+  // team or project.
+  if (freeId !== null) {
+    const target = state.stages.find((candidate) => candidate.id === freeId && !candidate.fold);
+
+    return target
+      ? writeStage(ticket, state, target, 0)
+      : { status: "missing", detail: "", hint: `Stage ${freeId} is no longer an open stage of the ${state.owner}; the stage stays.` };
   }
 
-  return writeStage(ticket, state, target, stage === "acceptance" ? ACCEPTANCE_COMPLETION : 0);
+  const key = stage as "acceptance" | "waiting";
+  const target = findStage(state.stages, key);
+
+  if (!target) {
+    return missing(state, key);
+  }
+
+  return writeStage(ticket, state, target, key === "acceptance" ? ACCEPTANCE_COMPLETION : 0);
 }
 
 // Runs a stage change and logs it; a failure becomes a hint, so the write

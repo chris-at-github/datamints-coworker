@@ -1,4 +1,4 @@
-import type { MessageAttachment, MessageDraft, MessageRecipient, StageAfterSending, TicketAccess } from "./access";
+import type { MessageAttachment, MessageDraft, MessageRecipient, StageAfterSending, StageOption, TicketAccess } from "./access";
 
 // Throws with the server's message if it sent one, e.g. a ticket gone from Odoo.
 async function requestAccess(url: string, body?: unknown): Promise<TicketAccess> {
@@ -72,9 +72,12 @@ export async function readAttachments(id: string): Promise<MessageAttachment[]> 
   return (await requestJson<{ attachments: MessageAttachment[] }>(accessUrl(id, "attachments"))).attachments;
 }
 
-// The stages after sending the ticket has, besides "unchanged".
-export async function readStageOptions(id: string): Promise<StageAfterSending[]> {
-  return (await requestJson<{ options: StageAfterSending[] }>(accessUrl(id, "stages"))).options;
+// The name of the ticket's current stage (empty if unknown) and the stages it
+// can go to after sending, besides "unchanged".
+export type StageChoice = { current: string; options: StageOption[] };
+
+export function readStageChoice(id: string): Promise<StageChoice> {
+  return requestJson<StageChoice>(accessUrl(id, "stages"));
 }
 
 // The draft's choices besides its text.

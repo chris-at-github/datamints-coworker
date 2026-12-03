@@ -194,7 +194,13 @@ verbinden (reconnect) oder eine neue Sitzung starten.
   oder „Warten auf Kundeninfo“; Claude Code schlägt die Phase mit dem Entwurf
   vor. Phasen werden per Name im Team bzw. Projekt gesucht (ohne Emojis und
   Groß-/Kleinschreibung); fehlt eine, ändert sich nichts und der Log zeigt
-  einen Eintrag „Stage changed“ mit dem Grund.
+  einen Eintrag „Stage changed“ mit dem Grund. Hat ein Team oder Projekt
+  weder „Zur Abnahme“ noch „Warten auf Kundeninfo“, bietet „Stage after
+  sending“ alle offenen Phasen außer der aktuellen an (ohne „Erledigt“,
+  „Storniert“, „Archiv“); der Fertigstellungsgrad bleibt dabei. Die erste
+  Schaltfläche trägt den Namen der aktuellen Phase und lässt sie
+  unverändert; wird die gewählte Phase nicht mehr angeboten, ist wieder sie
+  gewählt. Der Sendedialog liest die Phasen beim Öffnen neu.
 - `ticket_access_read_attachment` liest jeden Anhang des Tickets, auch von
   Kunden: Bilder als Bild, Textdateien als Text (ab 100 KB gekürzt), PDF,
   XLSX und Dateien über 5 MB nur als Metadaten.

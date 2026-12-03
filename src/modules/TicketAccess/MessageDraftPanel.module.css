@@ -78,3 +78,8 @@
   max-height: calc(100vh - 2 * var(--spacing-60));
   overflow: auto;
 }
+
+/* Free stages of a project can be many; they wrap instead of overflowing. */
+.message-draft__stages {
+  flex-wrap: wrap;
+}

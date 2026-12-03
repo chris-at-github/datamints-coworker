@@ -2,8 +2,9 @@ import { answerFromOdoo } from "@/lib/odoo-route";
 import { isIdList, readJsonObject } from "@/lib/request";
 import { deleteDraft, editDraft, requireActiveTicket, requireKnownAttachments } from "@/lib/ticket-access-drafts";
 import { readMessageAttachments } from "@/lib/ticket-access-odoo";
+import { isStageOffered } from "@/lib/ticket-access-stage";
 import { TicketAccessError } from "@/lib/ticket-access-repository";
-import { isStageAfterSending, type StageAfterSending } from "@/modules/TicketAccess/access";
+import { freeStageId, isStageAfterSending, type StageAfterSending } from "@/modules/TicketAccess/access";
 
 // A refusal meant for the user answers 409; anything else stays an error.
 function refuse(error: unknown): Response {
@@ -22,7 +23,7 @@ export async function PUT(request: Request, { params }: RouteContext<"/api/ticke
 
   if (typeof body?.message !== "string" || !isIdList(body.attachmentIds) || !isStageAfterSending(body.stageAfterSending)) {
     return Response.json(
-      { error: "message must be a string, attachmentIds a list of ids and stageAfterSending unchanged, acceptance or waiting" },
+      { error: "message must be a string, attachmentIds a list of ids and stageAfterSending unchanged, acceptance, waiting or stage-<id>" },
       { status: 400 },
     );
   }
@@ -39,6 +40,12 @@ export async function PUT(request: Request, { params }: RouteContext<"/api/ticke
       const { ticket } = await requireActiveTicket(id);
 
       requireKnownAttachments(attachmentIds, await readMessageAttachments(ticket));
+
+      // A known stage may be the current one for now (the panel then keeps the
+      // current stage); a free stage must be offered right now.
+      if (freeStageId(stageAfterSending) !== null && !(await isStageOffered(ticket, stageAfterSending))) {
+        return Response.json({ error: "The chosen stage is no longer offered; choose another one." }, { status: 409 });
+      }
 
       return Response.json({ draft: await editDraft(id, message, { attachmentIds, stageAfterSending }) });
     } catch (error) {

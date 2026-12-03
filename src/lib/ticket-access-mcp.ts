@@ -18,7 +18,7 @@ import {
   TicketAccessError,
 } from "@/lib/ticket-access-repository";
 import { findDraft, requireKnownAttachments, writeDraft } from "@/lib/ticket-access-drafts";
-import { changeStageLogged, readStageOptions, startWork, type StageResult } from "@/lib/ticket-access-stage";
+import { changeStageLogged, hasKnownStage, startWork, type StageResult } from "@/lib/ticket-access-stage";
 import { ALLOWED_EXTENSIONS, MAX_FILE_BYTES } from "@/lib/ticket-access-files";
 import {
   createSubtask,
@@ -491,7 +491,7 @@ export function registerTicketAccessTools(server: McpServer): void {
           requireKnownAttachments(attachmentIds, await readMessageAttachments(ticket));
         }
 
-        if (stageAfterSending !== "unchanged" && !(await readStageOptions(ticket)).includes(stageAfterSending)) {
+        if (!(await hasKnownStage(ticket, stageAfterSending))) {
           return failure(`The ticket has no stage for "${stageAfterSending}"; leave stageAfterSending out.`);
         }
 

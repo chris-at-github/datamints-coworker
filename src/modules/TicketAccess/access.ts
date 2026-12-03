@@ -142,10 +142,24 @@ export const MESSAGE_SENT_TOOL = "Message sent";
 // starts working on a ticket.
 export const STAGE_CHANGED_TOOL = "Stage changed";
 
-// Where a ticket goes after its customer message is sent.
+// Where a ticket goes after its customer message is sent: the known stages,
+// which Claude Code can propose, or "stage-<id>" for a stage of a team or
+// project without the known ones, chosen by the user.
 export const STAGES_AFTER_SENDING = ["unchanged", "acceptance", "waiting"] as const;
 
-export type StageAfterSending = (typeof STAGES_AFTER_SENDING)[number];
+export type KnownStageAfterSending = (typeof STAGES_AFTER_SENDING)[number];
+
+export type StageAfterSending = KnownStageAfterSending | `stage-${number}`;
+
+// A stage the ticket can go to after sending, besides "unchanged".
+export type StageOption = { value: StageAfterSending; label: string };
+
+// The Odoo id of a free stage, e.g. 1234 of "stage-1234"; null otherwise.
+export function freeStageId(stage: StageAfterSending): number | null {
+  const match = /^stage-([1-9]\d*)$/.exec(stage);
+
+  return match ? Number(match[1]) : null;
+}
 
 // The stage names in Odoo; matched ignoring case and emojis.
 export const STAGE_NAMES = {
@@ -154,11 +168,12 @@ export const STAGE_NAMES = {
   waiting: "Warten auf Kundeninfo",
 } as const;
 
-export const STAGE_AFTER_SENDING_LABELS: Record<StageAfterSending, string> = {
+export const STAGE_AFTER_SENDING_LABELS: Record<KnownStageAfterSending, string> = {
   unchanged: "Unchanged",
   acceptance: `${STAGE_NAMES.acceptance} (90 %)`,
   waiting: STAGE_NAMES.waiting,
 };
 
 export const isStageAfterSending = (value: unknown): value is StageAfterSending =>
-  STAGES_AFTER_SENDING.includes(value as StageAfterSending);
+  STAGES_AFTER_SENDING.includes(value as KnownStageAfterSending) ||
+  (typeof value === "string" && freeStageId(value as StageAfterSending) !== null);
