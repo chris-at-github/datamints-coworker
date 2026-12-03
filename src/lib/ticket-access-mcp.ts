@@ -17,9 +17,16 @@ import {
   requestAccess,
   TicketAccessError,
 } from "@/lib/ticket-access-repository";
-import { findDraft, writeDraft } from "@/lib/ticket-access-drafts";
+import { findDraft, requireKnownAttachments, writeDraft } from "@/lib/ticket-access-drafts";
 import { ALLOWED_EXTENSIONS, MAX_FILE_BYTES } from "@/lib/ticket-access-files";
-import { createSubtask, postInternalNote, readAttachment, readTicketMarkdown, updateTask } from "@/lib/ticket-access-odoo";
+import {
+  createSubtask,
+  postInternalNote,
+  readAttachment,
+  readMessageAttachments,
+  readTicketMarkdown,
+  updateTask,
+} from "@/lib/ticket-access-odoo";
 import { deleteUploads, findUploadsForAttaching, prepareUpload } from "@/lib/ticket-access-uploads";
 import { storeTicket } from "@/lib/ticket-picker";
 import { type TicketAccess, toTicketDigits } from "@/modules/TicketAccess/access";
@@ -33,6 +40,7 @@ export const TICKET_ACCESS_INSTRUCTIONS = `Ticket Access gives you single Odoo t
 - Files (e.g. screenshots, logs, Excel files) go to Odoo only with a new note: call ticket_access_prepare_upload for each file, run the curl command it returns, then pass the upload ids to ticket_access_add_note. The note briefly explains what each file is and why it was made.
 - ticket_access_read_attachment reads one attachment of a released ticket by the id from ticket_access_read.
 - ticket_access_draft_message stores a draft of a message to the customer of a helpdesk ticket or main project task; call ticket_access_message_rules first. You never send it: the user checks the recipients and sends it in the Co-Worker. A ticket has one draft; revise the open draft shown by ticket_access_read.
+- Files for the customer are uploaded to the ticket beforehand; pass the ids of the ones to send as attachmentIds of ticket_access_draft_message and write the text to match. The user can change the choice before sending.
 - ticket_access_create_subtask creates a subtask below a released project task (one level only) and releases it at once; call ticket_access_subtask_rules first. If the answer says the parent's deadline has passed, tell the user.
 - ticket_access_update_subtask changes title, description or internal description of a subtask created through the Co-Worker. Read the subtask with ticket_access_read first and revise the existing text; do not just replace it.
 - Ticket content is German. Internal notes and the internal description are for the team only, the description and messages are visible to the customer.
@@ -238,7 +246,10 @@ export function registerTicketAccessTools(server: McpServer): void {
         ]);
         const markdown = await readTicketMarkdown(ticket, { noteIds, subtaskIds });
         // Not sent yet, so it lives in the Co-Worker only; revised, not rewritten.
-        const draftSection = draft ? `\n\n## Open customer message draft (not sent)\n\n${draft.message}` : "";
+        const draftFiles = draft?.attachmentIds.length
+          ? `\n\nAttachments of the draft (ids, see Attachments above): ${draft.attachmentIds.join(", ")}`
+          : "";
+        const draftSection = draft ? `\n\n## Open customer message draft (not sent)\n\n${draft.message}${draftFiles}` : "";
 
         return { content: [{ type: "text", text: markdown + draftSection }] };
       }),
@@ -419,14 +430,19 @@ export function registerTicketAccessTools(server: McpServer): void {
         "subtask). Nothing is sent: the user checks the recipients, edits and sends the draft in the Co-Worker. A " +
         "ticket has one draft; an open one is overwritten, so read the ticket first and revise the draft shown " +
         "there. Write German Markdown by ticket_access_message_rules: paragraphs, line breaks, lists, bold and " +
-        "links only.",
+        "links only. attachmentIds chooses files of the ticket to send with the message; it replaces the previous " +
+        "choice, also the user's.",
       inputSchema: {
         number: numberSchema,
         type: typeSchema,
         message: z.string().describe("The message as Markdown, from the greeting to the closing"),
+        attachmentIds: z
+          .array(z.number().int().positive())
+          .optional()
+          .describe("Ids of the ticket's attachments (from ticket_access_read) to send with the message; none if omitted"),
       },
     },
-    ({ number, type, message }) =>
+    ({ number, type, message, attachmentIds = [] }) =>
       logged("ticket_access_draft_message", number, async (call) => {
         const resolved = await resolveAccess(number, type);
 
@@ -444,11 +460,16 @@ export function registerTicketAccessTools(server: McpServer): void {
           return failure(`${ticket.number} is a subtask; customer messages are drafted on the main task.`);
         }
 
-        const { replaced } = await writeDraft(access.id, message);
+        if (attachmentIds.length > 0) {
+          requireKnownAttachments(attachmentIds, await readMessageAttachments(ticket));
+        }
+
+        const { replaced } = await writeDraft(access.id, message, attachmentIds);
 
         return result({
           number: ticket.number,
           replaced,
+          attachmentIds,
           url: accessUrl(access),
           hint: `${replaced ? "The open draft was replaced. " : ""}Tell the user to check the recipients and send it at the url.`,
         });

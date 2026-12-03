@@ -54,6 +54,16 @@ steht danach für den Kunden sichtbar im Ticket. Du sendest nie selbst.
   und für den Kunden erreichbar sind; keine DDEV- oder lokalen URLs.
 - Offene Fragen an den Kunden, klar als Fragen formuliert.
 
+## Anhänge
+
+- Dateien für den Kunden liegen vorab im Ticket. Gib die Ids der Dateien,
+  die mitgehen sollen, als `attachmentIds` mit; der Nutzer kann die
+  Auswahl vor dem Senden ändern.
+- Mit Anhängen den Text darauf beziehen, z. B. „anbei der gewünschte
+  Auszug“; ohne Anhang nicht „anbei“ schreiben.
+- Den Inhalt einer Datei nicht nacherzählen: nur erklären, was der Kunde
+  zum Verständnis braucht.
+
 ## Format
 
 - Erlaubt: Absätze, Zeilenumbrüche, Listen, **fett** und Links.

@@ -1,7 +1,7 @@
 import { answerFromOdoo } from "@/lib/odoo-route";
-import { readJsonObject } from "@/lib/request";
-import { deleteDraft, findDraft, requireActiveTicket, sameRecipients } from "@/lib/ticket-access-drafts";
-import { readMessageRecipients, sendCustomerMessage } from "@/lib/ticket-access-odoo";
+import { isIdList, readJsonObject } from "@/lib/request";
+import { deleteDraft, findDraft, findMissingAttachments, requireActiveTicket, sameRecipients } from "@/lib/ticket-access-drafts";
+import { readMessageAttachments, readMessageRecipients, sendCustomerMessage } from "@/lib/ticket-access-odoo";
 import { logAccessCall, TicketAccessError } from "@/lib/ticket-access-repository";
 import { MESSAGE_SENT_TOOL, type MessageRecipient } from "@/modules/TicketAccess/access";
 import { checkMessage } from "@/modules/TicketAccess/message";
@@ -22,16 +22,24 @@ function isConfirmedRecipients(value: unknown): value is ConfirmedRecipient[] {
 }
 
 // Sends the draft as the user confirmed it in the dialog; body { message,
-// recipients } with the text and the recipients the dialog showed. If Odoo's
-// recipients changed since, nothing is sent and 409 answers the new list.
+// attachmentIds, recipients } with the text, the chosen attachments and the
+// recipients the dialog showed. If Odoo's recipients changed or a chosen
+// attachment is gone since, nothing is sent and 409 answers the new state.
 export async function POST(request: Request, { params }: RouteContext<"/api/ticket-access/[id]/draft/send">) {
   const body = await readJsonObject(request);
 
-  if (typeof body?.message !== "string" || !isConfirmedRecipients(body.recipients)) {
-    return Response.json({ error: "message must be a string and recipients a list of { partnerId, delivery }" }, { status: 400 });
+  if (typeof body?.message !== "string" || !isIdList(body.attachmentIds) || !isConfirmedRecipients(body.recipients)) {
+    return Response.json(
+      { error: "message must be a string, attachmentIds a list of ids and recipients a list of { partnerId, delivery }" },
+      { status: 400 },
+    );
   }
 
-  const { message, recipients: confirmed } = body as { message: string; recipients: ConfirmedRecipient[] };
+  const { message, attachmentIds, recipients: confirmed } = body as {
+    message: string;
+    attachmentIds: number[];
+    recipients: ConfirmedRecipient[];
+  };
   const { id } = await params;
 
   return answerFromOdoo(async () => {
@@ -47,7 +55,14 @@ export async function POST(request: Request, { params }: RouteContext<"/api/tick
         return Response.json({ error: "The release has no draft; it was sent or discarded already." }, { status: 409 });
       }
 
-      const recipients = await readMessageRecipients(ticket);
+      const [recipients, attachments] = await Promise.all([readMessageRecipients(ticket), readMessageAttachments(ticket)]);
+
+      if (findMissingAttachments(attachmentIds, attachments).length > 0) {
+        return Response.json(
+          { error: "A chosen attachment is no longer in the ticket; check the attachments and confirm again.", attachments },
+          { status: 409 },
+        );
+      }
 
       if (!sameRecipients(confirmed, recipients)) {
         return Response.json(
@@ -60,7 +75,7 @@ export async function POST(request: Request, { params }: RouteContext<"/api/tick
         return Response.json({ error: "The ticket has no recipients; add followers in Odoo first." }, { status: 409 });
       }
 
-      const messageId = await sendCustomerMessage(ticket, message);
+      const messageId = await sendCustomerMessage(ticket, message, attachmentIds);
 
       await deleteDraft(id);
       await logAccessCall({ accessId: id, tool: MESSAGE_SENT_TOOL, number: ticket.number, ok: true, odooModel: "mail.message", odooRecordId: messageId });

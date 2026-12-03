@@ -9,3 +9,8 @@ export async function readJsonObject(request: Request): Promise<Record<string, u
     return null;
   }
 }
+
+// A list of positive whole numbers, e.g. Odoo record ids.
+export function isIdList(value: unknown): value is number[] {
+  return Array.isArray(value) && value.every((entry) => Number.isInteger(entry) && (entry as number) > 0);
+}

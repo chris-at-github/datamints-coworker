@@ -1,12 +1,12 @@
 // Server only: reads a released ticket from Odoo as Markdown for Claude Code
 // and writes its internal notes and subtasks.
-import { readTicketUrlTemplates } from "@/lib/odoo";
+import { readAttachmentUrlTemplate, readTicketUrlTemplates } from "@/lib/odoo";
 import { callOdoo, getOdooTimeZone, getOdooUid } from "@/lib/odoo-client";
 import { markdownToOdooHtml, odooHtmlToMarkdown } from "@/lib/odoo-html";
 import { completeSaleLine, getNewTicketValues, ODOO_MODELS } from "@/lib/odoo-new-ticket";
 import { getFileType, MAX_FILE_BYTES } from "@/lib/ticket-access-files";
 import { TicketAccessError } from "@/lib/ticket-access-repository";
-import type { MessageRecipient } from "@/modules/TicketAccess/access";
+import { formatFileSize, type MessageAttachment, type MessageRecipient } from "@/modules/TicketAccess/access";
 import { messageToHtml } from "@/modules/TicketAccess/message";
 import type { Ticket, TicketType } from "@/modules/Timesheet/entries";
 
@@ -37,7 +37,7 @@ type OdooMessage = {
   attachment_ids: number[];
 };
 
-type OdooAttachment = { id: number; name: string; mimetype: string | false; file_size: number };
+type OdooAttachment = { id: number; name: string; mimetype: string | false; file_size: number; create_date: string };
 
 const TYPE_LABELS: Record<TicketType, string> = { helpdesk: "Helpdesk ticket", project: "Project task" };
 
@@ -68,14 +68,6 @@ function getInternalSubtypes(): Promise<Set<number>> {
   return internalSubtypesPromise;
 }
 
-function formatSize(bytes: number): string {
-  if (bytes < 1024) {
-    return `${bytes} B`;
-  }
-
-  return bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-}
-
 // Odoo dates are "YYYY-MM-DD HH:MM:SS" in UTC.
 const formatOdooDate = (date: string) => `${date.slice(0, 16)} UTC`;
 
@@ -100,7 +92,7 @@ async function readAttachments(model: string, id: number): Promise<OdooAttachmen
       ["res_model", "=", model],
       ["res_id", "=", id],
     ],
-    fields: ["name", "mimetype", "file_size"],
+    fields: ["name", "mimetype", "file_size", "create_date"],
     order: "id asc",
   });
 }
@@ -184,7 +176,7 @@ export async function readTicketMarkdown(
     section(
       "Attachments",
       attachments
-        .map((file) => `- ${file.name} (${file.mimetype || "unknown type"}, ${formatSize(file.file_size)}, id ${file.id})`)
+        .map((file) => `- ${file.name} (${file.mimetype || "unknown type"}, ${formatFileSize(file.file_size)}, id ${file.id})`)
         .join("\n"),
     ),
     section("Conversation", conversation.join("\n\n")),
@@ -301,7 +293,7 @@ export async function readAttachment(ticket: Ticket, attachmentId: number): Prom
     attachment,
     // A character cut in half at the limit turns into a replacement character.
     text: bytes.subarray(0, TEXT_LIMIT_BYTES).toString("utf8"),
-    hint: isCut ? `The text is cut after ${TEXT_LIMIT_BYTES / 1024} KB of ${formatSize(bytes.length)}.` : undefined,
+    hint: isCut ? `The text is cut after ${TEXT_LIMIT_BYTES / 1024} KB of ${formatFileSize(bytes.length)}.` : undefined,
   };
 }
 
@@ -520,15 +512,33 @@ export async function readMessageRecipients(ticket: Ticket): Promise<MessageReci
     .sort((first, second) => first.name.localeCompare(second.name));
 }
 
+// The attachments of the ticket and its messages that can be sent with a
+// customer message, oldest first.
+export async function readMessageAttachments(ticket: Ticket): Promise<MessageAttachment[]> {
+  const urlTemplate = readAttachmentUrlTemplate();
+  const attachments = await readAttachments(ODOO_MODELS[ticket.type], ticket.odooId);
+
+  return attachments.map((attachment) => ({
+    id: attachment.id,
+    name: attachment.name,
+    size: attachment.file_size,
+    createdAt: `${attachment.create_date.replace(" ", "T")}Z`,
+    url: urlTemplate?.replaceAll("{id}", String(attachment.id)) ?? "",
+  }));
+}
+
 // Posts the draft as a message to the customer: Odoo emails it to the
-// followers and shows it in the conversation. Returns the message id.
-export async function sendCustomerMessage(ticket: Ticket, markdown: string): Promise<number> {
+// followers and shows it in the conversation. The attachments of the ticket
+// are linked to the message, not copied, and go out with the email. Returns
+// the message id.
+export async function sendCustomerMessage(ticket: Ticket, markdown: string, attachmentIds: number[] = []): Promise<number> {
   const posted = await callOdoo<number | number[]>(ODOO_MODELS[ticket.type], "message_post", {
     ids: [ticket.odooId],
     body: messageToHtml(markdown),
     body_is_html: true,
     message_type: "comment",
     subtype_xmlid: "mail.mt_comment",
+    attachment_ids: attachmentIds,
   });
   const messageId = Array.isArray(posted) ? posted[0] : posted;
 

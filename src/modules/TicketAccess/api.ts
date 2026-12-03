@@ -1,4 +1,4 @@
-import type { MessageDraft, MessageRecipient, TicketAccess } from "./access";
+import type { MessageAttachment, MessageDraft, MessageRecipient, TicketAccess } from "./access";
 
 // Throws with the server's message if it sent one, e.g. a ticket gone from Odoo.
 async function requestAccess(url: string, body?: unknown): Promise<TicketAccess> {
@@ -30,12 +30,13 @@ export function revokeAccess(id: string): Promise<TicketAccess> {
   return requestAccess(accessUrl(id, "revoke"));
 }
 
-// A failed request with the server's message; recipients come with a 409 of
-// the send route when Odoo's recipients changed.
+// A failed request with the server's message; recipients or attachments come
+// with a 409 of the send route when they changed in Odoo.
 export class DraftRequestError extends Error {
   constructor(
     message: string,
     readonly recipients?: MessageRecipient[],
+    readonly attachments?: MessageAttachment[],
   ) {
     super(message);
     this.name = "DraftRequestError";
@@ -48,10 +49,16 @@ async function requestJson<T>(url: string, init: RequestInit = {}): Promise<T> {
     headers: init.body ? { "Content-Type": "application/json" } : undefined,
     cache: "no-store",
   });
-  const body = (await response.json().catch(() => null)) as (T & { error?: string; recipients?: MessageRecipient[] }) | null;
+  const body = (await response.json().catch(() => null)) as
+    | (T & { error?: string; recipients?: MessageRecipient[]; attachments?: MessageAttachment[] })
+    | null;
 
   if (!response.ok) {
-    throw new DraftRequestError(body?.error ?? `${init.method ?? "GET"} ${url} failed with status ${response.status}`, body?.recipients);
+    throw new DraftRequestError(
+      body?.error ?? `${init.method ?? "GET"} ${url} failed with status ${response.status}`,
+      body?.recipients,
+      body?.attachments,
+    );
   }
 
   return body as T;
@@ -61,8 +68,12 @@ export async function readRecipients(id: string): Promise<MessageRecipient[]> {
   return (await requestJson<{ recipients: MessageRecipient[] }>(accessUrl(id, "recipients"))).recipients;
 }
 
-export async function saveDraft(id: string, message: string): Promise<MessageDraft> {
-  const body = JSON.stringify({ message });
+export async function readAttachments(id: string): Promise<MessageAttachment[]> {
+  return (await requestJson<{ attachments: MessageAttachment[] }>(accessUrl(id, "attachments"))).attachments;
+}
+
+export async function saveDraft(id: string, message: string, attachmentIds: number[]): Promise<MessageDraft> {
+  const body = JSON.stringify({ message, attachmentIds });
 
   return (await requestJson<{ draft: MessageDraft }>(accessUrl(id, "draft"), { method: "PUT", body })).draft;
 }
@@ -77,9 +88,18 @@ export async function discardDraft(id: string): Promise<void> {
   }
 }
 
-// Sends the text and the recipients the dialog showed.
-export async function sendDraft(id: string, message: string, recipients: MessageRecipient[]): Promise<number> {
-  const body = JSON.stringify({ message, recipients: recipients.map(({ partnerId, delivery }) => ({ partnerId, delivery })) });
+// Sends the text, the attachments and the recipients the dialog showed.
+export async function sendDraft(
+  id: string,
+  message: string,
+  attachmentIds: number[],
+  recipients: MessageRecipient[],
+): Promise<number> {
+  const body = JSON.stringify({
+    message,
+    attachmentIds,
+    recipients: recipients.map(({ partnerId, delivery }) => ({ partnerId, delivery })),
+  });
 
   return (await requestJson<{ messageId: number }>(accessUrl(id, "draft/send"), { method: "POST", body })).messageId;
 }

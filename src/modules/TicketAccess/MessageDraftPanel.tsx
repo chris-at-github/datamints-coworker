@@ -6,9 +6,10 @@ import { AlertDialog } from "@/components/AlertDialog";
 import { Button } from "@/components/Button";
 import { Field } from "@/components/Field";
 import { formatDateTime } from "@/lib/date";
-import type { MessageDraft, MessageRecipient } from "./access";
-import { discardDraft, DraftRequestError, readRecipients, saveDraft, sendDraft } from "./api";
+import type { MessageAttachment, MessageDraft, MessageRecipient } from "./access";
+import { discardDraft, DraftRequestError, readAttachments, readRecipients, saveDraft, sendDraft } from "./api";
 import { checkMessage, messageToHtml } from "./message";
+import { findMissingIds, MessageAttachmentList } from "./MessageAttachmentList";
 import styles from "./MessageDraftPanel.module.css";
 
 export type MessageDraftPanelProps = {
@@ -70,9 +71,13 @@ function RecipientList({ recipients, error, isLoading, onReload }: RecipientList
   );
 }
 
+// Same ids regardless of their order.
+const sameIds = (first: number[], second: number[]) =>
+  first.length === second.length && first.every((id) => second.includes(id));
+
 // The open customer message draft of a release: edit with preview, the
-// recipients from Odoo, discard, and send after a confirmation that shows
-// the preview and the recipients again. Rendered with key={draft.draftedAt},
+// attachments and recipients from Odoo, discard, and send after a
+// confirmation that shows the preview, attachments and recipients again. Rendered with key={draft.draftedAt},
 // so a draft Claude Code wrote again starts with its text.
 export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
   const router = useRouter();
@@ -81,13 +86,18 @@ export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
   const [recipients, setRecipients] = useState<MessageRecipient[] | null>(null);
   const [recipientError, setRecipientError] = useState("");
   const [isLoadingRecipients, setIsLoadingRecipients] = useState(true);
+  const [chosenIds, setChosenIds] = useState(draft.attachmentIds);
+  const [savedChosenIds, setSavedChosenIds] = useState(draft.attachmentIds);
+  const [attachments, setAttachments] = useState<MessageAttachment[] | null>(null);
+  const [attachmentError, setAttachmentError] = useState("");
+  const [isLoadingAttachments, setIsLoadingAttachments] = useState(true);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState("");
   const [sendError, setSendError] = useState("");
   const [isSendOpen, setIsSendOpen] = useState(false);
 
-  // Counts reloads; every change reads the recipients from Odoo again.
-  const [recipientLoad, setRecipientLoad] = useState(0);
+  // Counts reloads; every change reads recipients and attachments from Odoo again.
+  const [odooLoad, setOdooLoad] = useState(0);
 
   useEffect(() => {
     let isActive = true;
@@ -115,16 +125,49 @@ export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
     return () => {
       isActive = false;
     };
-  }, [accessId, recipientLoad]);
+  }, [accessId, odooLoad]);
 
-  function reloadRecipients() {
+  useEffect(() => {
+    let isActive = true;
+
+    async function load() {
+      try {
+        const loaded = await readAttachments(accessId);
+
+        if (isActive) {
+          setAttachments(loaded);
+        }
+      } catch (loadError) {
+        if (isActive) {
+          setAttachmentError(errorText(loadError));
+        }
+      } finally {
+        if (isActive) {
+          setIsLoadingAttachments(false);
+        }
+      }
+    }
+
+    void load();
+
+    return () => {
+      isActive = false;
+    };
+  }, [accessId, odooLoad]);
+
+  function reloadFromOdoo() {
     setIsLoadingRecipients(true);
     setRecipientError("");
-    setRecipientLoad((count) => count + 1);
+    setIsLoadingAttachments(true);
+    setAttachmentError("");
+    setOdooLoad((count) => count + 1);
   }
 
   const problem = checkMessage(message);
-  const isDirty = message !== savedMessage;
+  const isDirty = message !== savedMessage || !sameIds(chosenIds, savedChosenIds);
+  // Chosen files gone from Odoo block sending until they are removed.
+  const hasMissingAttachments = findMissingIds(chosenIds, attachments).length > 0;
+  const isLoadingOdoo = isLoadingRecipients || isLoadingAttachments;
 
   async function run(action: () => Promise<void>) {
     setIsBusy(true);
@@ -141,9 +184,10 @@ export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
 
   const save = () =>
     run(async () => {
-      const saved = await saveDraft(accessId, message);
+      const saved = await saveDraft(accessId, message, chosenIds);
 
       setSavedMessage(saved.message);
+      setSavedChosenIds(saved.attachmentIds);
     });
 
   const discard = () =>
@@ -156,9 +200,9 @@ export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
     setIsSendOpen(open);
     setSendError("");
 
-    // The dialog always shows the recipients as they are now.
+    // The dialog always shows recipients and attachments as they are now.
     if (open) {
-      reloadRecipients();
+      reloadFromOdoo();
     }
   }
 
@@ -171,13 +215,18 @@ export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
     setSendError("");
 
     try {
-      await sendDraft(accessId, message, recipients);
+      await sendDraft(accessId, message, chosenIds, recipients);
       setIsSendOpen(false);
       router.refresh();
     } catch (sendFailure) {
-      // Odoo's recipients changed: show the new list for a new confirmation.
+      // Odoo's recipients or attachments changed: show the new state for a
+      // new confirmation.
       if (sendFailure instanceof DraftRequestError && sendFailure.recipients) {
         setRecipients(sendFailure.recipients);
+      }
+
+      if (sendFailure instanceof DraftRequestError && sendFailure.attachments) {
+        setAttachments(sendFailure.attachments);
       }
 
       setSendError(errorText(sendFailure));
@@ -207,12 +256,23 @@ export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
         </div>
       </div>
       <div className={styles["message-draft__column"]}>
+        <span className={styles["message-draft__label"]}>Attachments</span>
+        <MessageAttachmentList
+          attachments={attachments}
+          error={attachmentError}
+          isLoading={isLoadingOdoo}
+          chosenIds={chosenIds}
+          onChosenChange={setChosenIds}
+          onReload={reloadFromOdoo}
+        />
+      </div>
+      <div className={styles["message-draft__column"]}>
         <span className={styles["message-draft__label"]}>Recipients</span>
         <RecipientList
           recipients={recipients}
           error={recipientError}
-          isLoading={isLoadingRecipients}
-          onReload={reloadRecipients}
+          isLoading={isLoadingOdoo}
+          onReload={reloadFromOdoo}
         />
       </div>
       <Button.Group>
@@ -227,11 +287,20 @@ export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
               Odoo emails it to these recipients and shows it in the ticket, visible to the customer.
             </AlertDialog.Description>
             <MessagePreview message={message} />
+            <span className={styles["message-draft__label"]}>Attachments</span>
+            <MessageAttachmentList
+              attachments={attachments}
+              error={attachmentError}
+              isLoading={isLoadingOdoo}
+              chosenIds={chosenIds}
+              onReload={reloadFromOdoo}
+            />
+            <span className={styles["message-draft__label"]}>Recipients</span>
             <RecipientList
               recipients={recipients}
               error={recipientError}
-              isLoading={isLoadingRecipients}
-              onReload={reloadRecipients}
+              isLoading={isLoadingOdoo}
+              onReload={reloadFromOdoo}
             />
             {sendError && (
               <p className={styles["message-draft__error"]} role="alert">
@@ -242,7 +311,15 @@ export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
               <AlertDialog.Close>Cancel</AlertDialog.Close>
               <Button
                 onClick={() => void send()}
-                disabled={isBusy || isLoadingRecipients || !recipients || recipients.length === 0 || problem !== null}
+                disabled={
+                  isBusy ||
+                  isLoadingOdoo ||
+                  !recipients ||
+                  recipients.length === 0 ||
+                  attachments === null ||
+                  hasMissingAttachments ||
+                  problem !== null
+                }
               >
                 Send
               </Button>

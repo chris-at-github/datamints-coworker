@@ -1,0 +1,41 @@
+.attachment-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-20);
+
+  > p {
+    margin: 0;
+  }
+}
+
+.attachment-list__items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-20);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.attachment-list__item {
+  display: flex;
+  gap: var(--spacing-20);
+  align-items: center;
+}
+
+.attachment-list__muted {
+  margin: 0;
+  color: var(--font-color-muted);
+  font-size: var(--font-size-small);
+}
+
+.attachment-list__error {
+  margin: 0;
+  color: oklch(50% 0.2 25deg);
+}
+
+/* Amber: sending stays possible, unlike after an error. */
+.attachment-list__warning {
+  margin: 0;
+  color: oklch(50% 0.13 70deg);
+}

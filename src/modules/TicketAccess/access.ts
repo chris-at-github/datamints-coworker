@@ -78,9 +78,37 @@ export function formatPendingRequest({ number, titles }: PendingRequest): string
 export type MessageDraft = {
   // Markdown, see message.ts for the allowed format.
   message: string;
+  // Ids of the ticket's attachments sent with the message.
+  attachmentIds: number[];
   draftedAt: string;
   updatedAt: string;
 };
+
+// An attachment of the ticket that can be sent with a customer message.
+export type MessageAttachment = {
+  id: number;
+  name: string;
+  // In bytes.
+  size: number;
+  // ISO string; tells files with the same name apart.
+  createdAt: string;
+  // Downloads the file from Odoo with the user's Odoo login in the browser;
+  // empty without ODOO_URL.
+  url: string;
+};
+
+// Above this sum of the chosen attachments a warning is shown, since mail
+// servers may refuse large emails; sending stays possible.
+export const ATTACHMENT_WARNING_BYTES = 3 * 1024 * 1024;
+
+// "60 KB", "3.2 MB"; shared by the Markdown for Claude Code and the pages.
+export function formatFileSize(bytes: number): string {
+  if (bytes < 1024) {
+    return `${bytes} B`;
+  }
+
+  return bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
 
 // A draft waiting for the user, as the sidebar reads it for notifications;
 // a new draftedAt means Claude Code wrote it again.

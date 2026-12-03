@@ -152,6 +152,15 @@ claude mcp add --scope user --transport http coworker \
   außer dir. Falsche Empfänger (z. B. `rechnung@`) in Odoo als Follower
   entfernen, dann „Reload“. Ändern sich die Empfänger zwischen Dialog und
   Senden, sendet der Co-Worker nicht und zeigt die neue Liste.
+- Anhänge: Dateien vorab ins Ticket laden (in Odoo oder per Notiz). Claude
+  Code wählt sie mit dem Entwurf aus (`attachmentIds`), auf der Detailseite
+  lassen sie sich per Checkbox ändern und mit „Save“ speichern. Ein neuer
+  Entwurf von Claude Code ersetzt auch die Auswahl. Odoo verknüpft die
+  bestehenden Anhänge mit der Nachricht, ohne Kopie; dadurch sieht der Kunde
+  auch Dateien, die bisher nur an einer internen Notiz hingen. Ab 3 MB
+  zusammen erscheint eine Warnung, senden geht trotzdem. „Reload“ liest
+  Empfänger und Anhänge neu; fehlt ein gewählter Anhang beim Senden, sendet
+  der Co-Worker nicht.
 - Erlaubt sind Absätze, Zeilenumbrüche, Listen, fett/kursiv und Links
   (`http`, `https`, `mailto`); Überschriften, Tabellen, Code, Zitate und
   Bilder lehnt der Co-Worker ab. Die Signatur von Odoo kommt beim Versand
@@ -172,7 +181,7 @@ claude mcp add --scope user --transport http coworker \
 | `ticket_access_prepare_upload` | Einmalige Upload-URL und `curl`-Befehl für eine Datei |
 | `ticket_access_read_attachment` | Einen Anhang lesen: Bild, Text oder Metadaten |
 | `ticket_access_message_rules` | Regeln für Nachrichten an den Kunden |
-| `ticket_access_draft_message` | Entwurf einer Kundennachricht speichern (senden nur in der App) |
+| `ticket_access_draft_message` | Entwurf einer Kundennachricht speichern, optional mit Anhängen des Tickets (senden nur in der App) |
 | `ticket_access_subtask_rules` | Regeln für Unteraufgaben |
 | `ticket_access_create_subtask` | Unteraufgabe unter einer Projektaufgabe anlegen |
 | `ticket_access_update_subtask` | Titel oder Beschreibungen einer eigenen Unteraufgabe überarbeiten |
