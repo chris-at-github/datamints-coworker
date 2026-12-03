@@ -175,6 +175,8 @@ model TicketAccessLog {
   number       String        @default("")
   ok           Boolean
   error        String        @default("")
+  // What the entry changed, e.g. the stages of a "Stage changed" entry.
+  detail       String        @default("")
   // The Odoo record created by the call, e.g. "mail.message" and its id; the
   // base for changing or deleting own records only.
   odooModel    String        @default("")
@@ -209,15 +211,17 @@ model TicketAccessUpload {
 // the user checks and sends it in the Co-Worker. One per release, so a new
 // draft overwrites; sent and discarded drafts are deleted.
 model TicketAccessDraft {
-  id            String       @id
-  accessId      String       @unique
-  access        TicketAccess @relation(fields: [accessId], references: [id], onDelete: Cascade)
+  id                String       @id
+  accessId          String       @unique
+  access            TicketAccess @relation(fields: [accessId], references: [id], onDelete: Cascade)
   // Markdown with paragraphs, lists, bold and links only.
-  message       String
+  message           String
   // JSON list of the ids of ticket attachments (ir.attachment) sent with the
   // message; a list in one column, since it is only read and written whole.
-  attachmentIds String       @default("[]")
+  attachmentIds     String       @default("[]")
+  // "unchanged", "acceptance" or "waiting": the stage after sending.
+  stageAfterSending String       @default("unchanged")
   // Set whenever Claude Code writes the draft; a new value notifies the user.
-  draftedAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
+  draftedAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
 }

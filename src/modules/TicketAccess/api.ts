@@ -1,4 +1,4 @@
-import type { MessageAttachment, MessageDraft, MessageRecipient, TicketAccess } from "./access";
+import type { MessageAttachment, MessageDraft, MessageRecipient, StageAfterSending, TicketAccess } from "./access";
 
 // Throws with the server's message if it sent one, e.g. a ticket gone from Odoo.
 async function requestAccess(url: string, body?: unknown): Promise<TicketAccess> {
@@ -72,8 +72,16 @@ export async function readAttachments(id: string): Promise<MessageAttachment[]> 
   return (await requestJson<{ attachments: MessageAttachment[] }>(accessUrl(id, "attachments"))).attachments;
 }
 
-export async function saveDraft(id: string, message: string, attachmentIds: number[]): Promise<MessageDraft> {
-  const body = JSON.stringify({ message, attachmentIds });
+// The stages after sending the ticket has, besides "unchanged".
+export async function readStageOptions(id: string): Promise<StageAfterSending[]> {
+  return (await requestJson<{ options: StageAfterSending[] }>(accessUrl(id, "stages"))).options;
+}
+
+// The draft's choices besides its text.
+export type DraftChoices = { attachmentIds: number[]; stageAfterSending: StageAfterSending };
+
+export async function saveDraft(id: string, message: string, choices: DraftChoices): Promise<MessageDraft> {
+  const body = JSON.stringify({ message, ...choices });
 
   return (await requestJson<{ draft: MessageDraft }>(accessUrl(id, "draft"), { method: "PUT", body })).draft;
 }
@@ -88,16 +96,16 @@ export async function discardDraft(id: string): Promise<void> {
   }
 }
 
-// Sends the text, the attachments and the recipients the dialog showed.
+// Sends the text, the choices and the recipients the dialog showed.
 export async function sendDraft(
   id: string,
   message: string,
-  attachmentIds: number[],
+  choices: DraftChoices,
   recipients: MessageRecipient[],
 ): Promise<number> {
   const body = JSON.stringify({
     message,
-    attachmentIds,
+    ...choices,
     recipients: recipients.map(({ partnerId, delivery }) => ({ partnerId, delivery })),
   });
 

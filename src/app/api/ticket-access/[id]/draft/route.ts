@@ -3,6 +3,7 @@ import { isIdList, readJsonObject } from "@/lib/request";
 import { deleteDraft, editDraft, requireActiveTicket, requireKnownAttachments } from "@/lib/ticket-access-drafts";
 import { readMessageAttachments } from "@/lib/ticket-access-odoo";
 import { TicketAccessError } from "@/lib/ticket-access-repository";
+import { isStageAfterSending, type StageAfterSending } from "@/modules/TicketAccess/access";
 
 // A refusal meant for the user answers 409; anything else stays an error.
 function refuse(error: unknown): Response {
@@ -13,16 +14,24 @@ function refuse(error: unknown): Response {
   throw error;
 }
 
-// Saves the user's edit of the open draft; body { message, attachmentIds }
-// with the Markdown and the ids of the chosen attachments of the ticket.
+// Saves the user's edit of the open draft; body { message, attachmentIds,
+// stageAfterSending } with the Markdown, the ids of the chosen attachments of
+// the ticket and the stage after sending.
 export async function PUT(request: Request, { params }: RouteContext<"/api/ticket-access/[id]/draft">) {
   const body = await readJsonObject(request);
 
-  if (typeof body?.message !== "string" || !isIdList(body.attachmentIds)) {
-    return Response.json({ error: "message must be a string and attachmentIds a list of ids" }, { status: 400 });
+  if (typeof body?.message !== "string" || !isIdList(body.attachmentIds) || !isStageAfterSending(body.stageAfterSending)) {
+    return Response.json(
+      { error: "message must be a string, attachmentIds a list of ids and stageAfterSending unchanged, acceptance or waiting" },
+      { status: 400 },
+    );
   }
 
-  const { message, attachmentIds } = body as { message: string; attachmentIds: number[] };
+  const { message, attachmentIds, stageAfterSending } = body as {
+    message: string;
+    attachmentIds: number[];
+    stageAfterSending: StageAfterSending;
+  };
   const { id } = await params;
 
   return answerFromOdoo(async () => {
@@ -31,7 +40,7 @@ export async function PUT(request: Request, { params }: RouteContext<"/api/ticke
 
       requireKnownAttachments(attachmentIds, await readMessageAttachments(ticket));
 
-      return Response.json({ draft: await editDraft(id, message, attachmentIds) });
+      return Response.json({ draft: await editDraft(id, message, { attachmentIds, stageAfterSending }) });
     } catch (error) {
       return refuse(error);
     }

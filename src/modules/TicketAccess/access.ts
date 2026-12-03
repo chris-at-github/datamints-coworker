@@ -41,6 +41,8 @@ export type AccessLogEntry = {
   number: string;
   ok: boolean;
   error: string;
+  // What the entry changed, e.g. "Neu → In Bearbeitung, 0 → 10 %".
+  detail: string;
   odooModel: string;
   odooRecordId: number | null;
   createdAt: string;
@@ -80,6 +82,7 @@ export type MessageDraft = {
   message: string;
   // Ids of the ticket's attachments sent with the message.
   attachmentIds: number[];
+  stageAfterSending: StageAfterSending;
   draftedAt: string;
   updatedAt: string;
 };
@@ -134,3 +137,28 @@ export type MessageRecipient = {
 // The log entry of a customer message the user sent in the Co-Worker; not an
 // MCP tool, but kept in the same log.
 export const MESSAGE_SENT_TOOL = "Message sent";
+
+// The log entry of a stage change by the Co-Worker, e.g. when Claude Code
+// starts working on a ticket.
+export const STAGE_CHANGED_TOOL = "Stage changed";
+
+// Where a ticket goes after its customer message is sent.
+export const STAGES_AFTER_SENDING = ["unchanged", "acceptance", "waiting"] as const;
+
+export type StageAfterSending = (typeof STAGES_AFTER_SENDING)[number];
+
+// The stage names in Odoo; matched ignoring case and emojis.
+export const STAGE_NAMES = {
+  inProgress: "In Bearbeitung",
+  acceptance: "Zur Abnahme",
+  waiting: "Warten auf Kundeninfo",
+} as const;
+
+export const STAGE_AFTER_SENDING_LABELS: Record<StageAfterSending, string> = {
+  unchanged: "Unchanged",
+  acceptance: `${STAGE_NAMES.acceptance} (90 %)`,
+  waiting: STAGE_NAMES.waiting,
+};
+
+export const isStageAfterSending = (value: unknown): value is StageAfterSending =>
+  STAGES_AFTER_SENDING.includes(value as StageAfterSending);

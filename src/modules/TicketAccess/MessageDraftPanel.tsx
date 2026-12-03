@@ -5,9 +5,10 @@ import { useEffect, useState } from "react";
 import { AlertDialog } from "@/components/AlertDialog";
 import { Button } from "@/components/Button";
 import { Field } from "@/components/Field";
+import { ToggleGroup } from "@/components/ToggleGroup";
 import { formatDateTime } from "@/lib/date";
-import type { MessageAttachment, MessageDraft, MessageRecipient } from "./access";
-import { discardDraft, DraftRequestError, readAttachments, readRecipients, saveDraft, sendDraft } from "./api";
+import { type MessageAttachment, type MessageDraft, type MessageRecipient, STAGE_AFTER_SENDING_LABELS, type StageAfterSending } from "./access";
+import { discardDraft, DraftRequestError, readAttachments, readRecipients, readStageOptions, saveDraft, sendDraft } from "./api";
 import { checkMessage, messageToHtml } from "./message";
 import { findMissingIds, MessageAttachmentList } from "./MessageAttachmentList";
 import styles from "./MessageDraftPanel.module.css";
@@ -71,6 +72,39 @@ function RecipientList({ recipients, error, isLoading, onReload }: RecipientList
   );
 }
 
+type StageChoiceProps = {
+  // Null while loading; the stages besides "unchanged" the ticket has.
+  options: StageAfterSending[] | null;
+  value: StageAfterSending;
+  onChange: (value: StageAfterSending) => void;
+  labelId: string;
+};
+
+// Where the ticket goes after sending; only stages of its team or project.
+function StageChoice({ options, value, onChange, labelId }: StageChoiceProps) {
+  if (options === null) {
+    return <p className={styles["message-draft__muted"]}>Loading stages …</p>;
+  }
+
+  const choices: StageAfterSending[] = ["unchanged", ...options];
+
+  return (
+    <>
+      {/* Pressing the chosen option again would clear it, so an empty value is ignored. */}
+      <ToggleGroup aria-labelledby={labelId} value={[value]} onValueChange={(next) => next[0] && onChange(next[0] as StageAfterSending)}>
+        {choices.map((choice) => (
+          <ToggleGroup.Item key={choice} value={choice}>
+            {STAGE_AFTER_SENDING_LABELS[choice]}
+          </ToggleGroup.Item>
+        ))}
+      </ToggleGroup>
+      {!choices.includes(value) && (
+        <p className={styles["message-draft__error"]}>The ticket has no stage for this choice; choose another one.</p>
+      )}
+    </>
+  );
+}
+
 // Same ids regardless of their order.
 const sameIds = (first: number[], second: number[]) =>
   first.length === second.length && first.every((id) => second.includes(id));
@@ -91,6 +125,9 @@ export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
   const [attachments, setAttachments] = useState<MessageAttachment[] | null>(null);
   const [attachmentError, setAttachmentError] = useState("");
   const [isLoadingAttachments, setIsLoadingAttachments] = useState(true);
+  const [stage, setStage] = useState(draft.stageAfterSending);
+  const [savedStage, setSavedStage] = useState(draft.stageAfterSending);
+  const [stageOptions, setStageOptions] = useState<StageAfterSending[] | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState("");
   const [sendError, setSendError] = useState("");
@@ -155,6 +192,19 @@ export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
     };
   }, [accessId, odooLoad]);
 
+  // The stages rarely change; read once, an error leaves only "unchanged".
+  useEffect(() => {
+    let isActive = true;
+
+    readStageOptions(accessId)
+      .then((options) => isActive && setStageOptions(options))
+      .catch(() => isActive && setStageOptions([]));
+
+    return () => {
+      isActive = false;
+    };
+  }, [accessId]);
+
   function reloadFromOdoo() {
     setIsLoadingRecipients(true);
     setRecipientError("");
@@ -164,7 +214,9 @@ export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
   }
 
   const problem = checkMessage(message);
-  const isDirty = message !== savedMessage || !sameIds(chosenIds, savedChosenIds);
+  const isDirty = message !== savedMessage || !sameIds(chosenIds, savedChosenIds) || stage !== savedStage;
+  const isStageAvailable = stage === "unchanged" || (stageOptions?.includes(stage) ?? false);
+  const choices = { attachmentIds: chosenIds, stageAfterSending: stage };
   // Chosen files gone from Odoo block sending until they are removed.
   const hasMissingAttachments = findMissingIds(chosenIds, attachments).length > 0;
   const isLoadingOdoo = isLoadingRecipients || isLoadingAttachments;
@@ -184,10 +236,11 @@ export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
 
   const save = () =>
     run(async () => {
-      const saved = await saveDraft(accessId, message, chosenIds);
+      const saved = await saveDraft(accessId, message, choices);
 
       setSavedMessage(saved.message);
       setSavedChosenIds(saved.attachmentIds);
+      setSavedStage(saved.stageAfterSending);
     });
 
   const discard = () =>
@@ -215,7 +268,7 @@ export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
     setSendError("");
 
     try {
-      await sendDraft(accessId, message, chosenIds, recipients);
+      await sendDraft(accessId, message, choices, recipients);
       setIsSendOpen(false);
       router.refresh();
     } catch (sendFailure) {
@@ -267,6 +320,12 @@ export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
         />
       </div>
       <div className={styles["message-draft__column"]}>
+        <span id={`stage-${accessId}`} className={styles["message-draft__label"]}>
+          Stage after sending
+        </span>
+        <StageChoice options={stageOptions} value={stage} onChange={setStage} labelId={`stage-${accessId}`} />
+      </div>
+      <div className={styles["message-draft__column"]}>
         <span className={styles["message-draft__label"]}>Recipients</span>
         <RecipientList
           recipients={recipients}
@@ -295,6 +354,10 @@ export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
               chosenIds={chosenIds}
               onReload={reloadFromOdoo}
             />
+            <span id={`stage-dialog-${accessId}`} className={styles["message-draft__label"]}>
+              Stage after sending
+            </span>
+            <StageChoice options={stageOptions} value={stage} onChange={setStage} labelId={`stage-dialog-${accessId}`} />
             <span className={styles["message-draft__label"]}>Recipients</span>
             <RecipientList
               recipients={recipients}
@@ -318,6 +381,7 @@ export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
                   recipients.length === 0 ||
                   attachments === null ||
                   hasMissingAttachments ||
+                  !isStageAvailable ||
                   problem !== null
                 }
               >

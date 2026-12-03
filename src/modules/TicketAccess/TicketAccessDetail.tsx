@@ -1,7 +1,14 @@
 import Link from "next/link";
 import { mergeClassName } from "@/lib/class-names";
 import { formatDateTime } from "@/lib/date";
-import { ACCESS_STATUS_LABELS, type AccessLogEntry, MESSAGE_SENT_TOOL, type MessageDraft, type TicketAccess } from "./access";
+import {
+  ACCESS_STATUS_LABELS,
+  type AccessLogEntry,
+  MESSAGE_SENT_TOOL,
+  type MessageDraft,
+  STAGE_CHANGED_TOOL,
+  type TicketAccess,
+} from "./access";
 import { AccessTicket } from "./AccessTicket";
 import { MessageDraftPanel } from "./MessageDraftPanel";
 import styles from "./TicketAccess.module.css";
@@ -111,7 +118,7 @@ export function TicketAccessDetail({ access, log, draft, recordUrlTemplates }: T
                 <th scope="col">Result</th>
                 <th scope="col">Created in Odoo</th>
                 <th scope="col" className={styles["ticket-access__fill"]}>
-                  Error
+                  Details
                 </th>
               </tr>
             </thead>
@@ -119,13 +126,13 @@ export function TicketAccessDetail({ access, log, draft, recordUrlTemplates }: T
               {log.map((entry) => (
                 <tr key={entry.id}>
                   <td className={styles["ticket-access__date"]}>{formatDateTime(entry.createdAt)}</td>
-                  <td>{entry.tool === MESSAGE_SENT_TOOL ? entry.tool : <code>{entry.tool}</code>}</td>
+                  <td>{[MESSAGE_SENT_TOOL, STAGE_CHANGED_TOOL].includes(entry.tool) ? entry.tool : <code>{entry.tool}</code>}</td>
                   <td>{entry.ok ? "OK" : "Failed"}</td>
                   <td>
                     <CreatedRecord entry={entry} recordUrlTemplates={recordUrlTemplates} />
                   </td>
                   <td className={mergeClassName(styles["ticket-access__fill"], entry.error ? styles["ticket-access__error"] : undefined)}>
-                    {entry.error || "–"}
+                    {entry.error || entry.detail || "–"}
                   </td>
                 </tr>
               ))}

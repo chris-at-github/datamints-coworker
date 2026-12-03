@@ -3,7 +3,8 @@ import { isIdList, readJsonObject } from "@/lib/request";
 import { deleteDraft, findDraft, findMissingAttachments, requireActiveTicket, sameRecipients } from "@/lib/ticket-access-drafts";
 import { readMessageAttachments, readMessageRecipients, sendCustomerMessage } from "@/lib/ticket-access-odoo";
 import { logAccessCall, TicketAccessError } from "@/lib/ticket-access-repository";
-import { MESSAGE_SENT_TOOL, type MessageRecipient } from "@/modules/TicketAccess/access";
+import { applyStageAfterSending, changeStageLogged } from "@/lib/ticket-access-stage";
+import { isStageAfterSending, MESSAGE_SENT_TOOL, type MessageRecipient, type StageAfterSending } from "@/modules/TicketAccess/access";
 import { checkMessage } from "@/modules/TicketAccess/message";
 
 type ConfirmedRecipient = Pick<MessageRecipient, "partnerId" | "delivery">;
@@ -22,22 +23,34 @@ function isConfirmedRecipients(value: unknown): value is ConfirmedRecipient[] {
 }
 
 // Sends the draft as the user confirmed it in the dialog; body { message,
-// attachmentIds, recipients } with the text, the chosen attachments and the
-// recipients the dialog showed. If Odoo's recipients changed or a chosen
-// attachment is gone since, nothing is sent and 409 answers the new state.
+// attachmentIds, stageAfterSending, recipients } with the text, the chosen
+// attachments, the stage after sending and the recipients the dialog showed.
+// If Odoo's recipients changed or a chosen attachment is gone since, nothing
+// is sent and 409 answers the new state. The stage changes after sending; a
+// failure there answers a hint, since the message is out already.
 export async function POST(request: Request, { params }: RouteContext<"/api/ticket-access/[id]/draft/send">) {
   const body = await readJsonObject(request);
 
-  if (typeof body?.message !== "string" || !isIdList(body.attachmentIds) || !isConfirmedRecipients(body.recipients)) {
+  if (
+    typeof body?.message !== "string" ||
+    !isIdList(body.attachmentIds) ||
+    !isStageAfterSending(body.stageAfterSending) ||
+    !isConfirmedRecipients(body.recipients)
+  ) {
     return Response.json(
-      { error: "message must be a string, attachmentIds a list of ids and recipients a list of { partnerId, delivery }" },
+      {
+        error:
+          "message must be a string, attachmentIds a list of ids, stageAfterSending unchanged, acceptance or waiting " +
+          "and recipients a list of { partnerId, delivery }",
+      },
       { status: 400 },
     );
   }
 
-  const { message, attachmentIds, recipients: confirmed } = body as {
+  const { message, attachmentIds, stageAfterSending, recipients: confirmed } = body as {
     message: string;
     attachmentIds: number[];
+    stageAfterSending: StageAfterSending;
     recipients: ConfirmedRecipient[];
   };
   const { id } = await params;
@@ -80,7 +93,9 @@ export async function POST(request: Request, { params }: RouteContext<"/api/tick
       await deleteDraft(id);
       await logAccessCall({ accessId: id, tool: MESSAGE_SENT_TOOL, number: ticket.number, ok: true, odooModel: "mail.message", odooRecordId: messageId });
 
-      return Response.json({ messageId });
+      const stage = await changeStageLogged(id, ticket, () => applyStageAfterSending(ticket, stageAfterSending));
+
+      return Response.json({ messageId, stageHint: stage.hint });
     } catch (error) {
       if (error instanceof TicketAccessError) {
         return Response.json({ error: error.message }, { status: 409 });

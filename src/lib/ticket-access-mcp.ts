@@ -18,6 +18,7 @@ import {
   TicketAccessError,
 } from "@/lib/ticket-access-repository";
 import { findDraft, requireKnownAttachments, writeDraft } from "@/lib/ticket-access-drafts";
+import { changeStageLogged, readStageOptions, startWork, type StageResult } from "@/lib/ticket-access-stage";
 import { ALLOWED_EXTENSIONS, MAX_FILE_BYTES } from "@/lib/ticket-access-files";
 import {
   createSubtask,
@@ -29,7 +30,7 @@ import {
 } from "@/lib/ticket-access-odoo";
 import { deleteUploads, findUploadsForAttaching, prepareUpload } from "@/lib/ticket-access-uploads";
 import { storeTicket } from "@/lib/ticket-picker";
-import { type TicketAccess, toTicketDigits } from "@/modules/TicketAccess/access";
+import { STAGES_AFTER_SENDING, type TicketAccess, toTicketDigits } from "@/modules/TicketAccess/access";
 import { TICKET_TYPES, type Ticket, type TicketType } from "@/modules/Timesheet/entries";
 
 export const TICKET_ACCESS_INSTRUCTIONS = `Ticket Access gives you single Odoo tickets (helpdesk tickets and project tasks) that the user has released explicitly.
@@ -41,6 +42,7 @@ export const TICKET_ACCESS_INSTRUCTIONS = `Ticket Access gives you single Odoo t
 - ticket_access_read_attachment reads one attachment of a released ticket by the id from ticket_access_read.
 - ticket_access_draft_message stores a draft of a message to the customer of a helpdesk ticket or main project task; call ticket_access_message_rules first. You never send it: the user checks the recipients and sends it in the Co-Worker. A ticket has one draft; revise the open draft shown by ticket_access_read.
 - Files for the customer are uploaded to the ticket beforehand; pass the ids of the ones to send as attachmentIds of ticket_access_draft_message and write the text to match. The user can change the choice before sending.
+- Notes and drafts move the ticket itself (never its parent) to "In Bearbeitung" with at least 10 % completion if it is in an early stage. A draft also moves it back from "Warten auf Kundeninfo" or "Zur Abnahme"; a note only with resumeWork, after asking the user. A draft can propose stageAfterSending by the message rules; the user confirms it when sending.
 - ticket_access_create_subtask creates a subtask below a released project task (one level only) and releases it at once; call ticket_access_subtask_rules first. If the answer says the parent's deadline has passed, tell the user.
 - ticket_access_update_subtask changes title, description or internal description of a subtask created through the Co-Worker. Read the subtask with ticket_access_read first and revise the existing text; do not just replace it.
 - Ticket content is German. Internal notes and the internal description are for the team only, the description and messages are visible to the customer.
@@ -53,6 +55,11 @@ const SUBTASK_RULES_PATH = path.join(RULES_DIRECTORY, "subtask.md");
 const MESSAGE_RULES_PATH = path.join(RULES_DIRECTORY, "customer-message.md");
 
 const accessUrl = (access: TicketAccess) => appUrl(`/ticket-access/${access.id}`);
+
+// The stage change of a write as Claude Code sees it; undefined if the ticket
+// stayed as it is without anything to tell.
+const presentStage = ({ status, detail, hint }: StageResult) =>
+  status === "unchanged" ? undefined : { status, detail: detail || undefined, hint: hint || undefined };
 
 // What Claude Code sees of a release.
 function present(access: TicketAccess) {
@@ -249,7 +256,8 @@ export function registerTicketAccessTools(server: McpServer): void {
         const draftFiles = draft?.attachmentIds.length
           ? `\n\nAttachments of the draft (ids, see Attachments above): ${draft.attachmentIds.join(", ")}`
           : "";
-        const draftSection = draft ? `\n\n## Open customer message draft (not sent)\n\n${draft.message}${draftFiles}` : "";
+        const draftStage = draft && draft.stageAfterSending !== "unchanged" ? `\n\nStage after sending: ${draft.stageAfterSending}` : "";
+        const draftSection = draft ? `\n\n## Open customer message draft (not sent)\n\n${draft.message}${draftFiles}${draftStage}` : "";
 
         return { content: [{ type: "text", text: markdown + draftSection }] };
       }),
@@ -277,7 +285,9 @@ export function registerTicketAccessTools(server: McpServer): void {
         "get no notification. Write the note in German Markdown by the rules of ticket_access_comment_rules; it is " +
         "converted to HTML for Odoo. To attach files, upload each first (ticket_access_prepare_upload, then curl) " +
         "and pass the upload ids; the note then briefly explains what the files are and why they were made. " +
-        "Returns the id of the new message and the ids of the attachments.",
+        'The ticket moves to "In Bearbeitung" with at least 10 % completion if it is in an early stage; from ' +
+        '"Warten auf Kundeninfo" or "Zur Abnahme" only with resumeWork. Returns the id of the new message, the ids ' +
+        "of the attachments and the stage change.",
       inputSchema: {
         number: numberSchema,
         type: typeSchema,
@@ -286,9 +296,15 @@ export function registerTicketAccessTools(server: McpServer): void {
           .array(z.string())
           .optional()
           .describe("Ids of files uploaded for this ticket through ticket_access_prepare_upload"),
+        resumeWork: z
+          .boolean()
+          .optional()
+          .describe(
+            'Moves the ticket back from "Warten auf Kundeninfo" or "Zur Abnahme" to "In Bearbeitung"; only after asking the user',
+          ),
       },
     },
-    ({ number, type, note, uploadIds = [] }) =>
+    ({ number, type, note, uploadIds = [], resumeWork = false }) =>
       logged("ticket_access_add_note", number, async (call) => {
         const resolved = await resolveAccess(number, type);
 
@@ -318,11 +334,14 @@ export function registerTicketAccessTools(server: McpServer): void {
         // The note is posted; a file left over is removed by a later cleanup.
         await deleteUploads(files.map(({ id }) => id)).catch((error: unknown) => console.error(error));
 
+        const stage = await changeStageLogged(access.id, ticket, () => startWork(ticket, resumeWork));
+
         return result({
           number: ticket.number,
           type: ticket.type,
           messageId: posted.messageId,
           attachments: posted.attachments.map(({ id, fileName }) => ({ id, fileName })),
+          stage: presentStage(stage),
           url: accessUrl(access),
         });
       }),
@@ -430,8 +449,9 @@ export function registerTicketAccessTools(server: McpServer): void {
         "subtask). Nothing is sent: the user checks the recipients, edits and sends the draft in the Co-Worker. A " +
         "ticket has one draft; an open one is overwritten, so read the ticket first and revise the draft shown " +
         "there. Write German Markdown by ticket_access_message_rules: paragraphs, line breaks, lists, bold and " +
-        "links only. attachmentIds chooses files of the ticket to send with the message; it replaces the previous " +
-        "choice, also the user's.",
+        "links only. attachmentIds chooses files of the ticket to send with the message and stageAfterSending the " +
+        "stage after sending; both replace the previous choice, also the user's. The ticket moves to " +
+        '"In Bearbeitung" with at least 10 % completion, also from "Warten auf Kundeninfo" or "Zur Abnahme".',
       inputSchema: {
         number: numberSchema,
         type: typeSchema,
@@ -440,9 +460,16 @@ export function registerTicketAccessTools(server: McpServer): void {
           .array(z.number().int().positive())
           .optional()
           .describe("Ids of the ticket's attachments (from ticket_access_read) to send with the message; none if omitted"),
+        stageAfterSending: z
+          .enum(STAGES_AFTER_SENDING)
+          .optional()
+          .describe(
+            'Stage proposed for after sending, by ticket_access_message_rules: "acceptance" (Zur Abnahme, 90 %), ' +
+              '"waiting" (Warten auf Kundeninfo) or "unchanged" (default)',
+          ),
       },
     },
-    ({ number, type, message, attachmentIds = [] }) =>
+    ({ number, type, message, attachmentIds = [], stageAfterSending = "unchanged" }) =>
       logged("ticket_access_draft_message", number, async (call) => {
         const resolved = await resolveAccess(number, type);
 
@@ -464,12 +491,19 @@ export function registerTicketAccessTools(server: McpServer): void {
           requireKnownAttachments(attachmentIds, await readMessageAttachments(ticket));
         }
 
-        const { replaced } = await writeDraft(access.id, message, attachmentIds);
+        if (stageAfterSending !== "unchanged" && !(await readStageOptions(ticket)).includes(stageAfterSending)) {
+          return failure(`The ticket has no stage for "${stageAfterSending}"; leave stageAfterSending out.`);
+        }
+
+        const { replaced } = await writeDraft(access.id, message, { attachmentIds, stageAfterSending });
+        const stage = await changeStageLogged(access.id, ticket, () => startWork(ticket, true));
 
         return result({
           number: ticket.number,
           replaced,
           attachmentIds,
+          stageAfterSending,
+          stage: presentStage(stage),
           url: accessUrl(access),
           hint: `${replaced ? "The open draft was replaced. " : ""}Tell the user to check the recipients and send it at the url.`,
         });

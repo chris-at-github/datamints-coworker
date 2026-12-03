@@ -274,6 +274,7 @@ export type AccessCall = {
   number?: string;
   ok: boolean;
   error?: string;
+  detail?: string;
   odooModel?: string;
   odooRecordId?: number | null;
 };

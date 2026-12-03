@@ -184,6 +184,17 @@ verbinden (reconnect) oder eine neue Sitzung starten.
   dazu und fehlt in der Vorschau. Je Ticket gibt es einen Entwurf; ein neuer
   von Claude Code überschreibt ihn, auch deine Änderungen. Die Regeln stehen
   in `prompts/ticket-access/customer-message.md`.
+- Phase und Fortschritt: Schreibt Claude Code eine Notiz oder einen
+  Entwurf, wechselt das Ticket selbst (nie die Hauptaufgabe) auf
+  „In Bearbeitung“ und mindestens 10 % Fertigstellungsgrad, wenn es in einer
+  frühen Phase steht (vor „In Bearbeitung“). Aus „Warten auf Kundeninfo“ und
+  „Zur Abnahme“ geht es nur mit einem neuen Entwurf zurück, bei Notizen nur
+  mit `resumeWork` nach Rückfrage. „Erledigt“, „Storniert“ und „Archiv“
+  bleiben. Im Sendedialog wählt „Stage after sending“ „Zur Abnahme“ (90 %)
+  oder „Warten auf Kundeninfo“; Claude Code schlägt die Phase mit dem Entwurf
+  vor. Phasen werden per Name im Team bzw. Projekt gesucht (ohne Emojis und
+  Groß-/Kleinschreibung); fehlt eine, ändert sich nichts und der Log zeigt
+  einen Eintrag „Stage changed“ mit dem Grund.
 - `ticket_access_read_attachment` liest jeden Anhang des Tickets, auch von
   Kunden: Bilder als Bild, Textdateien als Text (ab 100 KB gekürzt), PDF,
   XLSX und Dateien über 5 MB nur als Metadaten.

@@ -3,7 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { emitAccessChanged } from "@/lib/ticket-access-events";
 import { findAccess, TicketAccessError } from "@/lib/ticket-access-repository";
-import type { MessageAttachment, MessageDraft, MessageRecipient, OpenDraft, TicketAccess } from "@/modules/TicketAccess/access";
+import type { MessageAttachment, MessageDraft, MessageRecipient, OpenDraft, StageAfterSending, TicketAccess } from "@/modules/TicketAccess/access";
 import { checkMessage } from "@/modules/TicketAccess/message";
 import type { Ticket } from "@/modules/Timesheet/entries";
 
@@ -41,16 +41,24 @@ export async function findDraft(accessId: string): Promise<MessageDraft | null> 
     row && {
       message: row.message,
       attachmentIds: JSON.parse(row.attachmentIds) as number[],
+      stageAfterSending: row.stageAfterSending as StageAfterSending,
       draftedAt: row.draftedAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
     }
   );
 }
 
-// Writes Claude Code's draft with its choice of attachments and overwrites an
-// open one, also after the user edited it; tells whether one was replaced.
-// The caller checks the ids against the ticket.
-export async function writeDraft(accessId: string, message: string, attachmentIds: number[]): Promise<{ replaced: boolean }> {
+// The parts of a draft besides its text, chosen by Claude Code or the user.
+export type DraftChoices = { attachmentIds: number[]; stageAfterSending: StageAfterSending };
+
+// Writes Claude Code's draft with its choices and overwrites an open one,
+// also after the user edited it; tells whether one was replaced. The caller
+// checks the attachments and the stage against the ticket.
+export async function writeDraft(
+  accessId: string,
+  message: string,
+  { attachmentIds, stageAfterSending }: DraftChoices,
+): Promise<{ replaced: boolean }> {
   requireValidMessage(message);
 
   const existing = await prisma.ticketAccessDraft.findUnique({ where: { accessId }, select: { id: true } });
@@ -59,22 +67,26 @@ export async function writeDraft(accessId: string, message: string, attachmentId
 
   await prisma.ticketAccessDraft.upsert({
     where: { accessId },
-    create: { id: crypto.randomUUID(), accessId, message, attachmentIds: attachments, draftedAt: now },
-    update: { message, attachmentIds: attachments, draftedAt: now },
+    create: { id: crypto.randomUUID(), accessId, message, attachmentIds: attachments, stageAfterSending, draftedAt: now },
+    update: { message, attachmentIds: attachments, stageAfterSending, draftedAt: now },
   });
   emitAccessChanged();
 
   return { replaced: existing !== null };
 }
 
-// The user's edit of an open draft and its attachments; draftedAt stays, so
-// it does not notify. The caller checks the ids against the ticket.
-export async function editDraft(accessId: string, message: string, attachmentIds: number[]): Promise<MessageDraft> {
+// The user's edit of an open draft and its choices; draftedAt stays, so it
+// does not notify. The caller checks the ids against the ticket.
+export async function editDraft(
+  accessId: string,
+  message: string,
+  { attachmentIds, stageAfterSending }: DraftChoices,
+): Promise<MessageDraft> {
   requireValidMessage(message);
 
   const { count } = await prisma.ticketAccessDraft.updateMany({
     where: { accessId },
-    data: { message, attachmentIds: JSON.stringify(uniqueIds(attachmentIds)) },
+    data: { message, attachmentIds: JSON.stringify(uniqueIds(attachmentIds)), stageAfterSending },
   });
 
   if (count === 0) {
