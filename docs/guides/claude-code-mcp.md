@@ -48,6 +48,23 @@ claude mcp add --scope user --transport http coworker \
   `NODE_EXTRA_CA_CERTS="$(mkcert -CAROOT)/rootCA.pem"` starten. Bei der
   Einrichtung im November 2026 war das nicht nötig.
 
+## Geänderte Tools in einer laufenden Sitzung
+
+**Problem:** Ein Tool hat ein neues Feld bekommen (z. B. `attachmentIds` bei
+`ticket_access_draft_message`), Claude Code kennt es aber nicht und ruft das
+Tool ohne das Feld auf.
+
+**Vorgehen:** In der Sitzung `/mcp` öffnen und den Server `coworker` neu
+verbinden (reconnect) oder eine neue Sitzung starten.
+
+**Hinweise:**
+
+- Claude Code lädt die Tool-Schemas beim Verbinden und behält sie für die
+  ganze Sitzung; der Server antwortet zwar sofort mit dem neuen Schema,
+  gefragt wird aber erst beim nächsten Verbinden.
+- Nach Schemaänderungen an der Datenbank zusätzlich den Dev-Server neu
+  starten, siehe [prisma.md](prisma.md#dev-server-nach-schemaänderungen-neu-starten).
+
 ## Tools von Ticket Forge
 
 | Tool | Zweck |

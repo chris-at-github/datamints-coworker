@@ -8,7 +8,7 @@ bewusst kurz gehalten und zum Nachschlagen gedacht, nicht zum Durchlesen.
 | Thema | Datei | Inhalt |
 | --- | --- | --- |
 | Einrichtung | [setup.md](setup.md) | Projekt auf einem neuen Rechner einrichten, Status 500 durch leere Datenbank |
-| Git | [git.md](git.md) | Squash-Merge, Dev-Server nach dem Merge neu starten, Commit-Typen |
+| Git | [git.md](git.md) | Squash-Merge, Dev-Server nach dem Merge neu starten, geänderte Datei mit `git mv` verschieben, Commit-Typen |
 | DDEV | [ddev.md](ddev.md) | Umgebung starten, Dev-Server steuern und Logs, Befehle im Container, Dev-Server hinter dem Router, Build |
 | CSS | [css.md](css.md) | Globale Styles, Cascade Layers, CSS-Module, Komponenten und Module, Base-UI-Vorbereitung, mitwachsende Textfelder |
 | Base UI | [base-ui.md](base-ui.md) | Eigene Komponenten um Base UI, Server-/Client-Komponenten, Zustände stylen |
@@ -16,7 +16,7 @@ bewusst kurz gehalten und zum Nachschlagen gedacht, nicht zum Durchlesen.
 | Linting | [lint.md](lint.md) | ESLint und Stylelint ausführen, Befunde beheben, `.editorconfig`, PhpStorm-Einrichtung |
 | Claude API | [claude-api.md](claude-api.md) | API-Key erstellen, Konfiguration in `.env`, Template und Platzhalter, Prüfung per `curl`, Ticket Forge aufbereiten |
 | Odoo | [odoo.md](odoo.md) | API-Key einrichten und erneuern, Verbindung prüfen, Sprache der Abfragen, Daten des Ticket-Pickers, gelöschte Zeitbuchung, URL-Vorlagen für Ticket-Links, Ticket Forge übertragen |
-| Claude Code (MCP) | [claude-code-mcp.md](claude-code-mcp.md) | Co-Worker-MCP-Server in Claude Code einrichten, Token, Tools, Tickets per Ticket Access freigeben, lesen, kommentieren, Unteraufgaben anlegen, Dateien anhängen und Kundennachrichten entwerfen |
+| Claude Code (MCP) | [claude-code-mcp.md](claude-code-mcp.md) | Co-Worker-MCP-Server in Claude Code einrichten, Token, Tools, Tickets per Ticket Access freigeben, lesen, kommentieren, Unteraufgaben anlegen, Dateien anhängen, Kundennachrichten entwerfen, geänderte Tools neu laden |
 | SSE | [sse.md](sse.md) | Server-Sent Events von Ticket Access, Stream per `curl` prüfen, neue Änderungen melden, Stolpersteine in Next.js |
 
 ## Aufbau

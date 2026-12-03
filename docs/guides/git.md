@@ -38,6 +38,28 @@ geschrieben werden kann.
   löscht die neuen Ordner des Features kurz, der Merge legt sie wieder an. Der laufende Dev-Server bemerkt
   das Neuanlegen nicht und antwortet auf die betroffenen Routen mit 404.
 
+## Geänderte Datei mit `git mv` verschieben
+
+**Problem:** Ein Plan wird erst abgehakt und dann mit `git mv` nach
+`docs/plans/archive/` verschoben. Im Commit steht nur die Verschiebung, das
+Abhaken bleibt als ungestagte Änderung liegen.
+
+**Vorgehen:** Die Änderung vor dem Verschieben stagen:
+
+```bash
+git add docs/plans/<feature-name>.md
+git mv docs/plans/<feature-name>.md docs/plans/archive/
+git commit -m "docs: archive the <feature-name> plan"
+```
+
+**Hinweise:**
+
+- `git mv` verschiebt die Datei im Arbeitsverzeichnis und im Index; im Index
+  steht aber der zuletzt gestagte Stand, nicht der aktuelle.
+- Prüfen: `git status --short` zeigt nach dem Commit nichts mehr an.
+- Ist es schon passiert: die Änderung als eigenen Commit nachreichen, nicht
+  per `--amend` (die Branch-History bleibt unverändert).
+
 ## Commit-Typen (Conventional Commits)
 
 **Problem:** Welches Präfix gehört vor die Commit-Message?
