@@ -158,7 +158,7 @@ export async function requestAccess(number: string, type?: TicketType): Promise<
 
 // The parent task in Odoo of a project task, stored like the ticket itself;
 // helpdesk tickets have no parent.
-async function storeParentTicket(candidate: AccessCandidate) {
+async function storeParentTicket(candidate: Pick<AccessCandidate, "type" | "odooId">) {
   if (candidate.type !== "project") {
     return null;
   }
@@ -331,6 +331,55 @@ export async function createSubtaskAccess(parent: TicketAccess, odooId: number):
       ticketId: ticket.id,
       parentTicketId: parent.ticket?.id ?? null,
       parentId: parent.id,
+      requestedAt: now,
+      grantedAt: now,
+    },
+    ...ACCESS_QUERY,
+  });
+
+  emitAccessChanged();
+
+  return toAccess(row);
+}
+
+// Releases a ticket without a request by Claude Code, e.g. one just created
+// through Ticket Forge: returns the active release if there is one, grants a
+// pending request that matched the ticket, or creates an active release.
+export async function releaseTicket(type: TicketType, odooId: number): Promise<TicketAccess> {
+  const ticket = await storeTicket(type, odooId);
+
+  if (!ticket) {
+    throw new TicketAccessError(`The ticket ${odooId} is not available in Odoo.`);
+  }
+
+  const key = getRowKey(ticket);
+  const open = (await findAccesses()).filter((access) => access.status !== "revoked");
+  const active = open.find((access) => access.status === "active" && access.ticket?.id === ticket.id);
+
+  if (active) {
+    return active;
+  }
+
+  const pending = open.find(
+    (access) => access.status === "pending" && access.candidates.some((candidate) => getRowKey(candidate) === key),
+  );
+
+  if (pending) {
+    const granted = await grantAccess(pending.id, key);
+
+    if (granted) {
+      return granted;
+    }
+  }
+
+  const now = new Date();
+  const row = await prisma.ticketAccess.create({
+    data: {
+      id: crypto.randomUUID(),
+      status: "active",
+      requestedNumber: ticket.number,
+      ticketId: ticket.id,
+      parentTicketId: (await storeParentTicket(ticket))?.id ?? null,
       requestedAt: now,
       grantedAt: now,
     },

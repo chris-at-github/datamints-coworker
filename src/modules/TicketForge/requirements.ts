@@ -42,6 +42,12 @@ export type Requirement = {
   transferred: TransferredValues | null;
   // Message of the last failed transfer; empty after a successful one.
   transferError: string;
+  // Release the ticket for Claude Code with the transfer; the choice of the last transfer.
+  releaseTicket: boolean;
+  // True if a transfer of this requirement created the ticket; only then can it be released.
+  createdTicket: boolean;
+  // True if the ticket has an active release in Ticket Access.
+  ticketReleased: boolean;
   // ISO strings, so the values pass from server components to client components unchanged.
   createdAt: string;
   updatedAt: string;

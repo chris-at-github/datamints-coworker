@@ -16,7 +16,8 @@ const REQUIREMENT_QUERY = {
   omit: { targetGroupId: true, ticketId: true, odooDescriptionHash: true, odooInternalHash: true },
   include: {
     targetGroup: { select: { id: true, type: true, odooId: true, name: true } },
-    ticket: { select: TICKET_SELECT },
+    // One active release is enough to tell that the ticket is released.
+    ticket: { select: { ...TICKET_SELECT, accesses: { where: { status: "active" }, select: { id: true }, take: 1 } } },
   },
 } as const;
 
@@ -42,6 +43,7 @@ function toRequirement({
     canUndo: previousValues !== "",
     targetGroup: targetGroup && { ...targetGroup, type: targetGroup.type as TicketType },
     ticket: ticket && toTicket(ticket),
+    ticketReleased: (ticket?.accesses.length ?? 0) > 0,
     transferred: transferredValues ? (JSON.parse(transferredValues) as TransferredValues) : null,
     createdAt: createdAt.toISOString(),
     updatedAt: updatedAt.toISOString(),
@@ -173,6 +175,9 @@ export async function findTransferState(id: string) {
 
 export type TransferSave = {
   ticketId: string;
+  releaseTicket: boolean;
+  // Set by the transfer that creates the ticket; later transfers keep the value.
+  createdTicket?: boolean;
   odooDescriptionHash: string;
   odooInternalHash: string;
   transferred: TransferredValues;
@@ -192,14 +197,16 @@ export async function saveTransferError(id: string, transferError: string): Prom
   return update(id, { transferError });
 }
 
-// Removes the link to the Odoo ticket; nothing changes in Odoo. The status goes
-// back to prepared, or draft if there was no AI run.
+// Removes the link to the Odoo ticket; nothing changes in Odoo, and a release
+// in Ticket Access stays. The status goes back to prepared, or draft if there
+// was no AI run.
 export async function unlinkTicket(id: string): Promise<Requirement> {
   const current = await prisma.requirement.findUniqueOrThrow({ where: { id }, select: { aiFeedback: true, previousValues: true } });
 
   return update(id, {
     ticketId: null,
     targetGroupId: null,
+    createdTicket: false,
     odooDescriptionHash: "",
     odooInternalHash: "",
     transferredValues: "",

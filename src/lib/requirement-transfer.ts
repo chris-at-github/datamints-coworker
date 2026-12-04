@@ -10,6 +10,7 @@ import {
   saveTransfer,
   saveTransferError,
 } from "@/lib/requirement-repository";
+import { releaseTicket } from "@/lib/ticket-access-repository";
 import { storeTicket } from "@/lib/ticket-picker";
 import type { Requirement } from "@/modules/TicketForge/requirements";
 import type { TicketType } from "@/modules/Timesheet/entries";
@@ -35,6 +36,8 @@ export type TransferCheck = Record<TransferField, FieldState>;
 
 export type TransferOptions = {
   includeOriginal: boolean;
+  // Release the ticket for Claude Code; only for a ticket created by this requirement.
+  releaseTicket: boolean;
   // Needed for every field whose state is "changed".
   decisions: Partial<Record<TransferField, FieldDecision>>;
 };
@@ -43,6 +46,8 @@ export type TransferOutcome = {
   requirement: Requirement;
   // Fields changed in Odoo without a decision, e.g. between check and transfer.
   skipped: TransferField[];
+  // Why the ticket could not be released; the transfer itself succeeded.
+  releaseError?: string;
 };
 
 type OdooHtml = string | false;
@@ -181,6 +186,8 @@ export async function transferRequirement(id: string, options: TransferOptions):
 
   try {
     const target = getTarget(requirement);
+    // Only a ticket created by this requirement may be released with the transfer.
+    const canRelease = target.isNew || requirement.createdTicket;
     const html = buildHtml(requirement, options.includeOriginal);
     // Not written: skipped by decision, or changed in Odoo without a decision.
     const notWritten: TransferField[] = [];
@@ -243,6 +250,8 @@ export async function transferRequirement(id: string, options: TransferOptions):
       isSkipped(field) ? (requirement.transferred?.[field] ?? "") : requirement[field];
     const saved = await saveTransfer(id, {
       ticketId: ticket.id,
+      releaseTicket: canRelease ? options.releaseTicket : requirement.releaseTicket,
+      ...(target.isNew ? { createdTicket: true } : {}),
       odooDescriptionHash: hashOf("description"),
       odooInternalHash: hashOf("internalDescription"),
       transferred: {
@@ -253,9 +262,33 @@ export async function transferRequirement(id: string, options: TransferOptions):
       },
     });
 
-    return { requirement: saved, skipped };
+    if (!canRelease || !options.releaseTicket || saved.ticketReleased) {
+      return { requirement: saved, skipped };
+    }
+
+    return { ...(await releaseTransferredTicket(saved, ticket)), skipped };
   } catch (error) {
     await saveTransferError(id, error instanceof Error ? error.message : "Transfer failed");
     throw error;
+  }
+}
+
+// Releases the ticket after a successful transfer; a failure is returned, not
+// thrown, since the transfer itself is done.
+async function releaseTransferredTicket(
+  requirement: Requirement,
+  ticket: Pick<NonNullable<Requirement["ticket"]>, "type" | "odooId">,
+): Promise<Pick<TransferOutcome, "requirement" | "releaseError">> {
+  try {
+    await releaseTicket(ticket.type, ticket.odooId);
+
+    return { requirement: (await findRequirement(requirement.id)) ?? requirement };
+  } catch (error) {
+    console.error(error);
+
+    return {
+      requirement,
+      releaseError: `The ticket was not released for Claude Code: ${error instanceof Error ? error.message : "unknown error"}`,
+    };
   }
 }

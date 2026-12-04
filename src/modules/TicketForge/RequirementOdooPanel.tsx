@@ -44,6 +44,7 @@ export function RequirementOdooPanel({ requirement, isBusy, onChange, waitForSav
   const [tab, setTab] = useState<TargetTab>(ticket && !targetGroup ? "existing" : "new");
   const [isGroupDialogOpen, setIsGroupDialogOpen] = useState(false);
   const [includeOriginal, setIncludeOriginal] = useState(requirement.transferred?.includeOriginal ?? true);
+  const [releaseTicket, setReleaseTicket] = useState(requirement.releaseTicket);
   const [conflicts, setConflicts] = useState<TransferField[]>([]);
   const [isTransferring, setIsTransferring] = useState(false);
   const [message, setMessage] = useState("");
@@ -51,6 +52,8 @@ export function RequirementOdooPanel({ requirement, isBusy, onChange, waitForSav
   const groupUrl = useGroupUrl(targetGroup);
   const isTransferred = requirement.transferred !== null;
   const isDisabled = isBusy || isTransferring;
+  // Only a ticket created by this requirement can be released with the transfer.
+  const canRelease = isTransferred ? requirement.createdTicket : targetGroup !== null || (tab === "new" && !ticket);
   const blocker =
     !targetGroup && !ticket
       ? "Choose a team, a project or an existing ticket first."
@@ -82,13 +85,19 @@ export function RequirementOdooPanel({ requirement, isBusy, onChange, waitForSav
   }
 
   async function transfer(decisions: Decisions) {
-    const { requirement: transferred, skipped } = await transferRequirement(requirement.id, includeOriginal, decisions);
+    const {
+      requirement: transferred,
+      skipped,
+      releaseError,
+    } = await transferRequirement(requirement.id, { includeOriginal, releaseTicket: canRelease && releaseTicket, decisions });
     const skippedText = skipped.map((field) => FIELD_LABELS[field]).join(", ");
 
     onChange(
       transferred,
       skipped.length > 0 ? `Transferred. Changed in Odoo meanwhile and not written: ${skippedText}.` : "Transferred to Odoo.",
     );
+    // The transfer is done, so the failed release only shows as a message.
+    setMessage(releaseError ?? "");
   }
 
   // Wraps a transfer step: busy state, and the error stays visible in the panel.
@@ -252,6 +261,20 @@ export function RequirementOdooPanel({ requirement, isBusy, onChange, waitForSav
         <Checkbox checked={includeOriginal} onCheckedChange={setIncludeOriginal} disabled={isDisabled} />
         Include original (&ldquo;Anforderung durch Kunden&rdquo;, visible to the customer)
       </label>
+      {canRelease && (
+        <label className={styles["odoo-panel__check"]}>
+          {/* An existing release shows as checked; it is not revoked from here. */}
+          <Checkbox
+            checked={releaseTicket || requirement.ticketReleased}
+            onCheckedChange={setReleaseTicket}
+            disabled={isDisabled || requirement.ticketReleased}
+          />
+          Release for Claude Code (Ticket Access)
+        </label>
+      )}
+      {canRelease && requirement.ticketReleased && (
+        <p className={styles["odoo-panel__hint"]}>The ticket is already released for Claude Code.</p>
+      )}
       {blocker && !isTransferred && <p className={styles["odoo-panel__hint"]}>{blocker}</p>}
       <p className={styles["odoo-panel__message"]} aria-live="polite">
         {message || requirement.transferError}

@@ -66,12 +66,17 @@ export async function checkTransfer(id: string): Promise<TransferCheck> {
   return check;
 }
 
+export type TransferChoices = {
+  includeOriginal: boolean;
+  releaseTicket: boolean;
+  decisions: Partial<Record<TransferField, FieldDecision>>;
+};
+
 export function transferRequirement(
   id: string,
-  includeOriginal: boolean,
-  decisions: Partial<Record<TransferField, FieldDecision>>,
-): Promise<{ requirement: Requirement; skipped: TransferField[] }> {
-  return request(requirementUrl(id, "/transfer"), { method: "POST", body: JSON.stringify({ includeOriginal, decisions }) });
+  choices: TransferChoices,
+): Promise<{ requirement: Requirement; skipped: TransferField[]; releaseError?: string }> {
+  return request(requirementUrl(id, "/transfer"), { method: "POST", body: JSON.stringify(choices) });
 }
 
 // Removes the link to the Odoo ticket; nothing changes in Odoo.

@@ -9,15 +9,20 @@ import {
 
 const DECISIONS: FieldDecision[] = ["replace", "append", "skip"];
 
-// Transfers the requirement: { includeOriginal: boolean, decisions: { description?,
-// internalDescription? } } with "replace" | "append" | "skip" for changed fields.
-// Answers with the requirement and the fields skipped for lack of a decision.
+// Transfers the requirement: { includeOriginal: boolean, releaseTicket: boolean,
+// decisions: { description?, internalDescription? } } with "replace" | "append" |
+// "skip" for changed fields. Answers with the requirement, the fields skipped
+// for lack of a decision and the error of a failed release, if any.
 export async function POST(request: Request, { params }: RouteContext<"/api/requirements/[id]/transfer">) {
   const { id } = await params;
   const body = await readJsonObject(request);
 
   if (typeof body?.includeOriginal !== "boolean") {
     return Response.json({ error: "includeOriginal must be a boolean" }, { status: 400 });
+  }
+
+  if (typeof body.releaseTicket !== "boolean") {
+    return Response.json({ error: "releaseTicket must be a boolean" }, { status: 400 });
   }
 
   const input = (body.decisions ?? {}) as Record<string, unknown>;
@@ -38,7 +43,11 @@ export async function POST(request: Request, { params }: RouteContext<"/api/requ
   }
 
   return answerFromOdoo(async () => {
-    const outcome = await transferRequirement(id, { includeOriginal: body.includeOriginal as boolean, decisions });
+    const outcome = await transferRequirement(id, {
+      includeOriginal: body.includeOriginal as boolean,
+      releaseTicket: body.releaseTicket as boolean,
+      decisions,
+    });
 
     return outcome ? Response.json(outcome) : Response.json({ error: "Requirement not found" }, { status: 404 });
   });

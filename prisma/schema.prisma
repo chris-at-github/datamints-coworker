@@ -124,6 +124,12 @@ model Requirement {
   // The transferred values as JSON, to show changes not transferred yet.
   transferredValues   String       @default("")
   transferError       String       @default("")
+  // Release the ticket for Claude Code (Ticket Access) with the transfer; the
+  // choice of the last transfer.
+  releaseTicket       Boolean      @default(false)
+  // True if a transfer of this requirement created the ticket; only such a
+  // ticket can be released with the transfer.
+  createdTicket       Boolean      @default(false)
   createdAt           DateTime     @default(now())
   updatedAt           DateTime     @updatedAt
   // Null while the requirement is not archived; archived ones leave the list.
