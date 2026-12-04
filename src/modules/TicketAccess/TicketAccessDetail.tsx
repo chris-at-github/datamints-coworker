@@ -18,7 +18,16 @@ import { MetaList, MetaListItem } from "@/components/MetaList/MetaList";
 import { Section } from "@/components/Section/Section";
 import { Status } from "@/components/Status/Status";
 import type { TicketUrlTemplates } from "@/lib/odoo";
-import { ACCESS_STATUS_LABELS, type AccessLogEntry, MESSAGE_SENT_TOOL, type MessageDraft, STAGE_CHANGED_TOOL, type TicketAccess } from "./access";
+import {
+  ACCESS_STATUS_LABELS,
+  type AccessLogEntry,
+  MESSAGE_SENT_TOOL,
+  type MessageDraft,
+  RELEASE_GRANTED_TOOL,
+  RELEASE_REVOKED_TOOL,
+  STAGE_CHANGED_TOOL,
+  type TicketAccess,
+} from "./access";
 import { isLive } from "./access-groups";
 import { AccessDetailHeader } from "./AccessDetailHeader";
 import { AccessTicketCell } from "./AccessTicketCell";
@@ -47,8 +56,8 @@ const RECORD_LINKS: Record<string, { label: string; describe: (id: number) => st
 const APP_TOOL_ICONS: Record<string, IconComponent> = {
   [MESSAGE_SENT_TOOL]: SendIcon,
   [STAGE_CHANGED_TOOL]: ArrowRightIcon,
-  "Release granted": CheckIcon,
-  "Release revoked": BanIcon,
+  [RELEASE_GRANTED_TOOL]: CheckIcon,
+  [RELEASE_REVOKED_TOOL]: BanIcon,
 };
 
 function ToolName({ tool }: { tool: string }) {

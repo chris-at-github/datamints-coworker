@@ -79,7 +79,7 @@ Taken while planning:
 - [x] Function: toasts after the actions, flash of a granted row
 - [x] Function: composer with one Reload, note "To send: …" / "Unsaved changes", invalid state of
       the message field
-- [ ] Function: log entries "Release granted" and "Release revoked"
+- [x] Function: log entries "Release granted" and "Release revoked"
 - [ ] Function: tag "Asked again, revoked earlier"
 - [ ] New data: "Stage in Odoo" in the meta list
 - [ ] Build, check points for 375 px and 1200 px, archive the plan

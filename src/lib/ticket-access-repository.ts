@@ -10,6 +10,8 @@ import {
   type AccessLogEntry,
   type AccessStatus,
   type PendingRequest,
+  RELEASE_GRANTED_TOOL,
+  RELEASE_REVOKED_TOOL,
   type TicketAccess,
   toTicketDigits,
 } from "@/modules/TicketAccess/access";
@@ -210,17 +212,15 @@ export async function grantAccess(id: string, candidateKey?: string): Promise<Ti
     return toAccess(active);
   }
 
-  const row = await prisma.ticketAccess.update({
-    where: { id },
-    data: {
-      status: "active",
-      ticketId: ticket.id,
-      parentTicketId: (await storeParentTicket(candidate))?.id ?? null,
-      candidates: "",
-      grantedAt: now,
-    },
-    ...ACCESS_QUERY,
-  });
+  const parentTicketId = (await storeParentTicket(candidate))?.id ?? null;
+  const [row] = await prisma.$transaction([
+    prisma.ticketAccess.update({
+      where: { id },
+      data: { status: "active", ticketId: ticket.id, parentTicketId, candidates: "", grantedAt: now },
+      ...ACCESS_QUERY,
+    }),
+    createLogEntry(id, RELEASE_GRANTED_TOOL, ticket.number, now),
+  ]);
 
   emitAccessChanged();
 
@@ -239,11 +239,13 @@ export async function revokeAccess(id: string): Promise<TicketAccess | null> {
     return access;
   }
 
-  const row = await prisma.ticketAccess.update({
-    where: { id },
-    data: { status: "revoked", revokedAt: new Date() },
-    ...ACCESS_QUERY,
-  });
+  const now = new Date();
+  const update = prisma.ticketAccess.update({ where: { id }, data: { status: "revoked", revokedAt: now }, ...ACCESS_QUERY });
+  // Rejecting a pending request is no release that ends, so it gets no entry.
+  const [row] =
+    access.status === "active" && access.ticket
+      ? await prisma.$transaction([update, createLogEntry(id, RELEASE_REVOKED_TOOL, access.ticket.number, now)])
+      : [await update];
 
   emitAccessChanged();
 
@@ -278,6 +280,11 @@ export type AccessCall = {
   odooModel?: string;
   odooRecordId?: number | null;
 };
+
+// A log entry of the Co-Worker itself, e.g. granting; unlike logAccessCall it
+// keeps the last communication with Claude Code.
+const createLogEntry = (accessId: string, tool: string, number: string, createdAt: Date) =>
+  prisma.ticketAccessLog.create({ data: { id: crypto.randomUUID(), accessId, tool, number, ok: true, createdAt } });
 
 // Logs an MCP call and updates the last communication of its release.
 export async function logAccessCall({ accessId, ...values }: AccessCall): Promise<void> {

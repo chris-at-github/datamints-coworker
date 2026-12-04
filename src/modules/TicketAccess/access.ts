@@ -145,6 +145,11 @@ export const MESSAGE_SENT_TOOL = "Message sent";
 // starts working on a ticket.
 export const STAGE_CHANGED_TOOL = "Stage changed";
 
+// The log entries of granting and revoking a release in the Co-Worker; they
+// are no communication with Claude Code.
+export const RELEASE_GRANTED_TOOL = "Release granted";
+export const RELEASE_REVOKED_TOOL = "Release revoked";
+
 // Where a ticket goes after its customer message is sent: the known stages,
 // which Claude Code can propose, or "stage-<id>" for a stage of a team or
 // project without the known ones, chosen by the user.
