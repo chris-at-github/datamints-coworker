@@ -68,6 +68,8 @@ export function TicketAccessActions({ access, actions, context }: TicketAccessAc
     return null;
   }
 
+  // The spinner stays on the confirm button while revoking.
+  const isConfirming = actions.isConfirming || busy === "revoke";
   const revokeLabel = `Revoke access to ${TYPE_NAMES[access.ticket.type]} ${access.ticket.number}`;
 
   return (
@@ -77,22 +79,21 @@ export function TicketAccessActions({ access, actions, context }: TicketAccessAc
           Check draft
         </Button.Link>
       )}
-      {isRow ? (
-        <Button.Icon
-          size="small"
-          icon={BanIcon}
-          isLoading={busy === "revoke"}
-          disabled={isBusy}
-          onClick={() => void revoke()}
-          aria-label={revokeLabel}
-          data-tooltip="Revoke access"
-          data-tooltip-align="end"
-        />
-      ) : (
-        <Button icon={BanIcon} isLoading={busy === "revoke"} disabled={isBusy} onClick={() => void revoke()}>
-          Revoke
-        </Button>
-      )}
+      {/* One button in every state, so the focus stays on it when it asks "Revoke?". */}
+      <Button
+        size={size}
+        variant={isConfirming ? "danger" : "default"}
+        icon={BanIcon}
+        iconOnly={isRow && !isConfirming}
+        isLoading={busy === "revoke"}
+        disabled={isBusy}
+        onClick={revoke}
+        aria-label={isConfirming ? `Confirm: revoke access to ${access.ticket.number}` : isRow ? revokeLabel : undefined}
+        data-tooltip={isRow && !isConfirming ? "Revoke access" : undefined}
+        data-tooltip-align={isRow && !isConfirming ? "end" : undefined}
+      >
+        {isConfirming ? "Revoke?" : isRow ? undefined : "Revoke"}
+      </Button>
     </>
   );
 }
