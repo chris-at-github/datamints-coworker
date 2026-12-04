@@ -11,6 +11,7 @@ import { Composer, ComposerColumns, ComposerGroup, ComposerHeader, ComposerToolb
 import { Field } from "@/components/Field";
 import { Panel } from "@/components/Panel/Panel";
 import { Section, SectionHeading } from "@/components/Section/Section";
+import { useToast } from "@/components/Toast/Toast";
 import type { MessageAttachment, MessageDraft, MessageRecipient, StageAfterSending, StageOption } from "./access";
 import { discardDraft, DraftRequestError, readAttachments, readRecipients, readStageChoice, saveDraft, sendDraft } from "./api";
 import { checkMessage } from "./message";
@@ -35,6 +36,7 @@ const sameIds = (first: number[], second: number[]) =>
 // so a draft Claude Code wrote again starts with its text.
 export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
   const router = useRouter();
+  const { showToast } = useToast();
   const [message, setMessage] = useState(draft.message);
   const [savedMessage, setSavedMessage] = useState(draft.message);
   const [recipients, setRecipients] = useState<MessageRecipient[] | null>(null);
@@ -174,11 +176,13 @@ export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
       setSavedMessage(saved.message);
       setSavedChosenIds(saved.attachmentIds);
       setSavedStage(saved.stageAfterSending);
+      showToast({ title: "Draft saved", description: "Nothing was sent." });
     });
 
   const discard = () =>
     run(async () => {
       await discardDraft(accessId);
+      showToast({ title: "Draft discarded", description: "Nothing was sent.", icon: Trash2Icon });
       router.refresh();
     });
 
@@ -203,6 +207,11 @@ export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
     try {
       await sendDraft(accessId, message, choices, recipients);
       setIsSendOpen(false);
+      showToast({
+        title: "Message sent",
+        description: `Odoo emails it to ${recipients.length} ${recipients.length === 1 ? "recipient" : "recipients"}.`,
+        icon: SendIcon,
+      });
       router.refresh();
     } catch (sendFailure) {
       // Odoo's recipients or attachments changed: show the new state for a

@@ -76,7 +76,7 @@ Taken while planning:
 - [x] Function: tabs All / Needs you / Active / Revoked with counters; page title with the count
 - [x] Function: ambiguous number with choice cards and one Grant button
 - [x] Function: revoke with an inline confirmation ("Revoke?", resets after 3 s)
-- [ ] Function: toasts after the actions, flash of a granted row
+- [x] Function: toasts after the actions, flash of a granted row
 - [ ] Function: composer with one Reload, note "To send: …" / "Unsaved changes", invalid state of
       the message field
 - [ ] Function: log entries "Release granted" and "Release revoked"

@@ -1,6 +1,9 @@
 // Shared by server and browser: the shape of a Ticket Access release in the API and the pages.
 import type { TicketRow } from "@/modules/TicketPicker/tickets";
-import type { Ticket } from "@/modules/Timesheet/entries";
+import type { Ticket, TicketType } from "@/modules/Timesheet/entries";
+
+// Short type before a ticket number, e.g. "HD 5218".
+export const TYPE_ABBREVIATIONS: Record<TicketType, string> = { helpdesk: "HD", project: "PR" };
 
 export type AccessStatus = "pending" | "active" | "revoked";
 

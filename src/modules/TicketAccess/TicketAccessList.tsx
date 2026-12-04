@@ -10,6 +10,7 @@ import { formatDayDateTime } from "@/lib/date";
 import { readTicketUrlTemplates } from "@/lib/odoo";
 import type { TicketAccess } from "./access";
 import { AccessActivity } from "./AccessActivity";
+import { AccessFlashProvider } from "./AccessFlash";
 import { groupAccesses, IDLE_HOURS, lastActivity, nestAccesses, splitIdle } from "./access-groups";
 import { AccessListRow } from "./AccessListRow";
 import { AccessTicketCell } from "./AccessTicketCell";
@@ -120,7 +121,7 @@ export function TicketAccessList({ accesses }: TicketAccessListProps) {
   const { needs, allActive, active, revoked } = groupAccesses(accesses);
 
   return (
-    <>
+    <AccessFlashProvider>
       <NotificationPermission />
       <Tabs defaultValue="all">
         <Tabs.Toolbar>
@@ -152,6 +153,6 @@ export function TicketAccessList({ accesses }: TicketAccessListProps) {
           <RevokedSection revoked={revoked} />
         </Tabs.Panel>
       </Tabs>
-    </>
+    </AccessFlashProvider>
   );
 }

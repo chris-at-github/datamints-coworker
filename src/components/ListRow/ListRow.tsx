@@ -1,5 +1,5 @@
 import { CornerDownRightIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { Icon } from "@/components/Icon/Icon";
 import { mergeClassName } from "@/lib/class-names";
 import styles from "./ListRow.module.css";
@@ -16,11 +16,13 @@ export type ListRowProps = {
   // Highlights the row briefly after a change.
   isFlashing?: boolean;
   className?: string;
+  ref?: Ref<HTMLDivElement>;
 };
 
-export function ListRow({ main, actions, full, isChild, isFlashing, className }: ListRowProps) {
+export function ListRow({ main, actions, full, isChild, isFlashing, className, ref }: ListRowProps) {
   return (
     <div
+      ref={ref}
       className={mergeClassName(
         styles["list-row"],
         isChild ? styles["list-row--child"] : undefined,

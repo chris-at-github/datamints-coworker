@@ -5,9 +5,7 @@ import { Ticket, type TicketSize } from "@/components/Ticket/Ticket";
 import { TicketNumber } from "@/components/Ticket/TicketNumber";
 import type { TicketUrlTemplates } from "@/lib/odoo";
 import type { TicketType } from "@/modules/Timesheet/entries";
-import type { TicketAccess } from "./access";
-
-const TYPE_ABBREVIATIONS: Record<TicketType, string> = { helpdesk: "HD", project: "PR" };
+import { type TicketAccess, TYPE_ABBREVIATIONS } from "./access";
 
 type TicketData = { type: TicketType; odooId: number; number: string; title: string; context: string };
 
