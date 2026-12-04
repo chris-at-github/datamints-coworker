@@ -79,7 +79,7 @@ export function RequirementList({ requirements: initialRequirements }: Requireme
                 <td className={styles["requirement-list__actions"]}>
                   <Button.Icon
                     icon={ArchiveIcon}
-                    variant="neutral"
+                    variant="ghost"
                     aria-label={`Archive "${getDisplayTitle(requirement)}"`}
                     onClick={() => void handleArchive(requirement)}
                   />

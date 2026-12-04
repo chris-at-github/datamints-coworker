@@ -1,42 +1,25 @@
 /* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
 @layer components {
+  /* Native checkbox in the primary color. */
   .checkbox {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 18px;
-    height: 18px;
-    border: 1px solid var(--color-neutral-60);
-    border-radius: var(--border-radius-small);
-    background: var(--color-base-white);
-    color: var(--color-base-white);
-    cursor: pointer;
-
-    &:focus-visible {
-      outline: 2px solid var(--color-outline);
-      outline-offset: 2px;
-    }
-
-    &[data-checked],
-    &[data-indeterminate] {
-      border-color: var(--color-neutral-80);
-      background: var(--color-neutral-80);
-    }
-
-    &[data-disabled] {
-      border-color: var(--color-neutral-30);
-      background: var(--color-neutral-10);
-      cursor: not-allowed;
-    }
+    width: 0.875rem;
+    height: 0.875rem;
+    margin: 0;
+    accent-color: var(--theme-primary);
   }
 
-  .checkbox__indicator {
-    display: flex;
-    font-size: 14px;
+  .checkbox:focus-visible {
+    outline: 2px solid var(--theme-primary);
+    outline-offset: 0;
+  }
 
-    &[data-unchecked] {
-      display: none;
-    }
+  /* Checkbox with its label as one click target. */
+  .checkbox-field {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-8);
+    color: var(--theme-text-important);
+    font-size: var(--font-size-small);
+    cursor: pointer;
   }
 }

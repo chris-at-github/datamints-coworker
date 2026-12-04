@@ -1,91 +1,103 @@
 /* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
 @layer components {
-  /* Vertical tabs sit next to their panel, horizontal ones above it. */
-  .tabs {
+  /* Root of Base UI Tabs (not in the design): list above its panels. */
+  .tabs-root {
     display: flex;
     flex-direction: column;
-
-    &[data-orientation="vertical"] {
-      flex-direction: row;
-    }
   }
 
-  .tabs__list {
+  /*
+   * Tabs as wide as their content, aligned left, without scrollbar. The active tab is underlined
+   * in primary; the line across the full width comes from .toolbar around the tabs.
+   */
+  .tabs {
     display: flex;
-    gap: var(--spacing-10);
-
-    &[data-orientation="vertical"] {
-      flex-direction: column;
-    }
+    flex-wrap: wrap;
+    column-gap: var(--spacing-24);
   }
 
-  .tabs__tab {
-    display: flex;
+  .tabs__item {
+    position: relative;
+    display: inline-flex;
     align-items: center;
-    gap: var(--spacing-30);
-    padding: var(--spacing-4) var(--spacing-30);
-    border: none;
-    border-radius: var(--border-radius-small);
-    background: transparent;
-    color: inherit;
+    gap: var(--spacing-8);
+    padding: var(--spacing-12) 0;
+    border: 0;
+    background: none;
+    color: var(--theme-text-muted);
     font: inherit;
-    text-align: start;
+    white-space: nowrap;
     cursor: pointer;
-
-    /* Placed before :hover, which has a higher specificity (no-descending-specificity). */
-    &:focus-visible {
-      outline: 2px solid var(--color-outline);
-      outline-offset: -2px;
-    }
-
-    &:hover:not([data-active]) {
-      background: var(--color-neutral-10);
-    }
-
-    &[data-active] {
-      background: var(--color-background-active);
-      color: var(--font-color-important);
-      font-weight: var(--font-weight-medium);
-    }
   }
 
-  /* Horizontal tabs: a gray line across the full width, the active tab
-     underlined on top of it. Placed after .tabs__tab and more specific, so
-     these rules win; vertical tabs keep the look above. */
-  .tabs__list[data-orientation="horizontal"] {
-    gap: var(--spacing-50);
-    border-bottom: 1px solid var(--color-ruler);
+  .tabs__item:hover {
+    color: var(--theme-text-important);
+  }
 
-    > .tabs__tab {
-      /* The underline covers the gray line instead of sitting below it. */
-      margin-bottom: -1px;
-      padding: var(--spacing-30) var(--spacing-10);
-      border-bottom: 2px solid transparent;
-      border-radius: 0;
-      color: var(--font-color-muted);
+  /* Base UI marks the active tab with data-active (design: [aria-selected="true"]). */
+  .tabs__item[data-active] {
+    color: var(--theme-text-important);
+    font-weight: var(--font-weight-semibold);
+  }
 
-      &:hover:not([data-active]) {
-        background: transparent;
-        color: var(--font-color-important);
-      }
-
-      /* Same weight as the other tabs, so the tabs do not shift on a switch. */
-      &[data-active] {
-        border-bottom-color: var(--font-color-important);
-        background: transparent;
-        color: var(--font-color-important);
-        font-weight: var(--font-weight-default);
-      }
-    }
+  .tabs__item[data-active]::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: var(--theme-primary);
   }
 
   .tabs__panel {
-    flex: 1;
     min-width: 0;
+  }
 
-    &:focus-visible {
-      outline: 2px solid var(--color-outline);
-      outline-offset: -2px;
+  /*
+   * Vertical tabs, not in the design: only the Ticket Picker uses them until it
+   * switches to the picker navigation (redesign Phase 2).
+   */
+  .tabs-root[data-orientation="vertical"] {
+    flex-direction: row;
+  }
+
+  .tabs[data-orientation="vertical"] {
+    flex-flow: column nowrap;
+    gap: var(--spacing-4);
+  }
+
+  .tabs[data-orientation="vertical"] .tabs__item {
+    padding: var(--spacing-4) var(--spacing-8);
+    border-radius: var(--border-radius-default);
+    color: var(--theme-text);
+  }
+
+  .tabs[data-orientation="vertical"] .tabs__item:hover {
+    background: var(--theme-subtle);
+  }
+
+  .tabs[data-orientation="vertical"] .tabs__item[data-active] {
+    background: var(--theme-surface);
+  }
+
+  .tabs[data-orientation="vertical"] .tabs__item[data-active]::after {
+    content: none;
+  }
+
+  .tabs-root[data-orientation="vertical"] > .tabs__panel {
+    flex: 1;
+  }
+
+  /* Line under the tabs of a list page; tabs sit in it. */
+  .toolbar {
+    margin: 0 var(--container-spacing-x);
+    border-bottom: 1px solid var(--theme-ruler);
+  }
+
+  @media (width <= 60rem) {
+    .tabs {
+      column-gap: var(--spacing-16);
     }
   }
 }

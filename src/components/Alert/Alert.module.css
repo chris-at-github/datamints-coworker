@@ -1,0 +1,30 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /* Message right below the action or row it concerns. */
+  .alert {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--spacing-8);
+    padding: var(--spacing-8) var(--spacing-12);
+    border-radius: var(--border-radius-default);
+    background: var(--theme-subtle);
+    color: var(--theme-text-important);
+    font-size: var(--font-size-small);
+  }
+
+  /* Design: .alert .icon. */
+  .alert svg {
+    margin-top: 0.2em;
+  }
+
+  /* Failed action; red is reserved for errors. */
+  .alert--error {
+    background: color-mix(in oklch, var(--theme-error) 9%, var(--theme-surface));
+    color: var(--theme-error);
+  }
+
+  /* Warning that blocks nothing (design: .alert--warning .icon). */
+  .alert--warning svg {
+    color: var(--theme-primary);
+  }
+}

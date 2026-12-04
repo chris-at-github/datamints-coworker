@@ -1,0 +1,27 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /* Bar above a list, e.g. enable notifications; actions follow the text. */
+  .notice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-8) var(--spacing-16);
+    margin: 0 var(--container-spacing-x) var(--spacing-24);
+    padding: var(--spacing-12) var(--spacing-16);
+    border-radius: var(--border-radius-default);
+    background: var(--theme-subtle);
+    font-size: var(--font-size-small);
+  }
+
+  .notice__text {
+    flex: 1 1 18rem;
+    display: flex;
+    gap: var(--spacing-12);
+    align-items: center;
+  }
+
+  /* Design: .notice__text .icon. */
+  .notice__text svg {
+    color: var(--theme-text-muted);
+  }
+}

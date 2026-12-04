@@ -1,0 +1,51 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /*
+   * Collapsible section for minor content (inactive entries, revoked, archive, log), closed by default.
+   * Native <details>. A data table inside uses white stripes (design: .collapsible .data-table …).
+   */
+  .collapsible {
+    --data-table-stripe: var(--theme-surface);
+
+    margin-top: var(--spacing-16);
+    padding: var(--spacing-8);
+    border-radius: var(--border-radius-default);
+  }
+
+  .collapsible__summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-4) var(--spacing-8);
+    padding: var(--spacing-8);
+    border-radius: var(--border-radius-default);
+    color: var(--theme-text-important);
+    font-size: var(--display-3-font-size);
+    font-weight: var(--display-font-weight);
+    line-height: var(--display-line-height);
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .collapsible__summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .collapsible__summary:hover {
+    background: var(--theme-subtle);
+  }
+
+  .collapsible__chevron {
+    transition: transform 0.15s;
+  }
+
+  .collapsible[open] .collapsible__chevron {
+    transform: rotate(90deg);
+  }
+
+  .collapsible__content {
+    display: grid;
+    gap: var(--spacing-4);
+    padding-top: var(--spacing-8);
+  }
+}

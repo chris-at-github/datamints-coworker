@@ -1,6 +1,7 @@
 import {
   Popover as ClientPopover,
   PopoverClose,
+  PopoverFooter,
   PopoverPopup,
   type PopoverProps,
   PopoverTitle,
@@ -26,4 +27,5 @@ export const Popover = Object.assign(PopoverRoot, {
   Popup: PopoverPopup,
   Title: PopoverTitle,
   Close: PopoverClose,
+  Footer: PopoverFooter,
 });

@@ -319,8 +319,8 @@ export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
       <div className={styles["message-draft__columns"]}>
         <Field>
           <Field.Label>Message (Markdown: paragraphs, lists, bold, links)</Field.Label>
-          <Field.Control
-            render={<textarea rows={12} />}
+          <Field.Textarea
+            rows={12}
             value={message}
             onChange={(event) => setMessage(event.currentTarget.value)}
           />
@@ -356,7 +356,7 @@ export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
           onReload={reloadFromOdoo}
         />
       </div>
-      <Button.Group>
+      <Button.List>
         <Button onClick={() => void save()} disabled={isBusy || !isDirty || problem !== null}>
           Save
         </Button>
@@ -392,7 +392,7 @@ export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
                 {sendError}
               </p>
             )}
-            <Button.Group>
+            <Button.List>
               <AlertDialog.Close>Cancel</AlertDialog.Close>
               <Button
                 onClick={() => void send()}
@@ -408,7 +408,7 @@ export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
               >
                 Send
               </Button>
-            </Button.Group>
+            </Button.List>
           </AlertDialog.Popup>
         </AlertDialog>
         <AlertDialog>
@@ -416,13 +416,13 @@ export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
           <AlertDialog.Popup>
             <AlertDialog.Title>Discard the draft?</AlertDialog.Title>
             <AlertDialog.Description>The draft is deleted; nothing is sent.</AlertDialog.Description>
-            <Button.Group>
+            <Button.List>
               <AlertDialog.Close>Cancel</AlertDialog.Close>
               <AlertDialog.Close onClick={() => void discard()}>Discard</AlertDialog.Close>
-            </Button.Group>
+            </Button.List>
           </AlertDialog.Popup>
         </AlertDialog>
-      </Button.Group>
+      </Button.List>
       {error && (
         <p className={styles["message-draft__error"]} role="alert">
           {error}

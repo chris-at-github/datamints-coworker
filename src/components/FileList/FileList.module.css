@@ -1,0 +1,67 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /* Files from Odoo: checkbox, name as its label, size, date. */
+  .file-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--spacing-4);
+    padding: 0;
+    list-style: none;
+  }
+
+  .file {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: var(--spacing-12);
+    padding: var(--spacing-8) var(--spacing-12);
+    border-radius: var(--border-radius-default);
+    background: var(--theme-surface);
+    font-size: var(--font-size-small);
+  }
+
+  .file__name {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-8);
+    color: var(--theme-text-important);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .file label.file__name {
+    cursor: pointer;
+  }
+
+  /* Design: .file__name .icon. */
+  .file__name svg {
+    color: var(--theme-text-muted);
+  }
+
+  .file__size,
+  .file__date {
+    color: var(--theme-text-muted);
+    white-space: nowrap;
+  }
+
+  /* No longer in the ticket. */
+  .file--missing .file__name {
+    color: var(--theme-error);
+    text-decoration: line-through;
+  }
+
+  /* Without checkbox and date. */
+  .file--readonly {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  @media (width <= 60rem) {
+    .file {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    .file__date {
+      display: none;
+    }
+  }
+}

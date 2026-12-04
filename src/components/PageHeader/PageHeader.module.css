@@ -1,0 +1,42 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /* Page head: title with optional lede on the left, actions on the right. */
+  .page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--spacing-16) var(--spacing-24);
+    padding: var(--spacing-32) var(--container-spacing-x) var(--spacing-24);
+  }
+
+  .page-header__text {
+    display: grid;
+    gap: var(--spacing-heading);
+  }
+
+  .page-header__title {
+    font-size: var(--display-1-font-size);
+  }
+
+  .page-header__lede {
+    color: var(--theme-text-muted);
+  }
+
+  .page-header__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-8);
+    margin-left: auto;
+  }
+
+  @media (width <= 60rem) {
+    .page-header__actions {
+      margin-left: 0;
+    }
+
+    .page-header__text {
+      min-width: 0;
+    }
+  }
+}

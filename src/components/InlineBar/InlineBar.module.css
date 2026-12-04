@@ -1,0 +1,16 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /* Bulk action inside a collapsible: text on the left, a small button on the right. */
+  .inline-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-8) var(--spacing-16);
+    padding: var(--spacing-8) var(--spacing-16);
+    border-radius: var(--border-radius-default);
+    background: var(--theme-subtle);
+    color: var(--theme-text);
+    font-size: var(--font-size-small);
+  }
+}

@@ -1,0 +1,83 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /* Row of a card list: main content, actions on the right, optional full-width part below. */
+  .list-row {
+    display: grid;
+    grid-template-columns: var(--list-row-columns);
+    align-items: center;
+    gap: var(--spacing-12) var(--spacing-16);
+    padding: var(--spacing-16);
+    border-radius: var(--border-radius-default);
+    font-size: var(--font-size-small);
+  }
+
+  .list-row__main {
+    display: flex;
+    gap: var(--spacing-8);
+    min-width: 0;
+  }
+
+  /* The ticket cell takes the space (design: .list-row__main > .ticket). */
+  .list-row__main > :last-child {
+    flex: 1;
+  }
+
+  .list-row__actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: var(--spacing-8);
+  }
+
+  .list-row__full {
+    grid-column: 1/-1;
+  }
+
+  /* Child entry in the card of its parent, e.g. a subtask. */
+  .list-row--child {
+    padding-top: 0;
+    padding-left: var(--spacing-24);
+  }
+
+  /* After a change. */
+  .list-row--flash {
+    animation: flash 1.8s ease-out;
+  }
+
+  @keyframes flash {
+    from {
+      background: var(--theme-neutral);
+    }
+  }
+
+  .list-row__corner {
+    color: var(--theme-text-muted);
+    align-self: flex-start;
+    margin-top: 0.35em;
+  }
+
+  @media (width <= 60rem) {
+    .list-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--spacing-8) var(--spacing-16);
+      padding: var(--spacing-12);
+    }
+
+    .list-row > .list-row__main,
+    .list-row > .list-row__full {
+      flex-basis: 100%;
+    }
+
+    .list-row__actions {
+      margin-left: auto;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .list-row--flash {
+      animation: none;
+    }
+  }
+}

@@ -13,7 +13,7 @@ export function TimesheetHeader({ pagination, children }: TimesheetHeaderProps) 
   return (
     <header className={styles["timesheet-header"]}>
       {pagination}
-      <Button.Group>{children}</Button.Group>
+      <Button.List>{children}</Button.List>
     </header>
   );
 }

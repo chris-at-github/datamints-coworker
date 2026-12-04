@@ -1,0 +1,104 @@
+/*
+ * App frame: sidebar in the muted theme, main area in the default theme (no layer, like every module).
+ * Below 60rem the sidebar becomes a narrow icon bar on the left.
+ */
+.app {
+  display: grid;
+  grid-template-columns: 16.5rem minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.app__sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-32);
+  padding: var(--spacing-24) var(--spacing-16);
+  overflow-y: auto;
+}
+
+/* overflow-x: hidden tooltips at the right edge would otherwise cause sideways scrolling. */
+.app__main {
+  min-width: 0;
+  padding-bottom: var(--spacing-64);
+  overflow-x: clip;
+}
+
+.app__sidebar-footer {
+  margin-top: auto;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-12);
+  padding: 0 var(--spacing-8);
+}
+
+.brand__logo {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--border-radius-default);
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-large);
+}
+
+/* Design: .brand__logo .icon. */
+.brand__logo svg {
+  width: 1.4em;
+  height: 1.4em;
+}
+
+.brand__name {
+  color: var(--theme-text-important);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--display-line-height);
+}
+
+.brand__claim {
+  display: block;
+  color: var(--theme-text-muted);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-normal);
+}
+
+.app__navigation {
+  display: grid;
+  gap: var(--spacing-24);
+}
+
+@media (width <= 60rem) {
+  .app {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .app__sidebar {
+    z-index: 5;
+    align-items: center;
+    gap: var(--spacing-24);
+    padding: var(--spacing-16) var(--spacing-8);
+    overflow: visible;
+  }
+
+  .brand {
+    padding: 0;
+  }
+
+  .brand__name,
+  .app__sidebar-footer {
+    display: none;
+  }
+
+  .app__navigation {
+    gap: var(--spacing-12);
+  }
+
+  .app__navigation > div + div {
+    padding-top: var(--spacing-12);
+    border-top: 1px solid var(--theme-ruler-subtle);
+  }
+}

@@ -1,0 +1,15 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /* White cards on a gray panel; --list-row-columns sets the grid of the rows inside. */
+  .card-list {
+    --list-row-columns: minmax(0, 1fr) max-content;
+
+    display: grid;
+    gap: var(--spacing-8);
+  }
+
+  .card-list__item {
+    border-radius: var(--border-radius-default);
+    background: var(--theme-surface);
+  }
+}

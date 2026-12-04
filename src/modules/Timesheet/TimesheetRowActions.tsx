@@ -32,7 +32,7 @@ export function TimesheetRowActions({
   const deleteLabel = `Delete row ${rowNumber}`;
 
   return (
-    <Button.Group className={className}>
+    <Button.List className={className}>
       <TimesheetInternalNote
         rowNumber={rowNumber}
         value={internalBookingText}
@@ -40,27 +40,27 @@ export function TimesheetRowActions({
         onClose={onInternalBookingTextClose}
       />
       {isEmpty ? (
-        <Button.Icon icon={Trash2Icon} variant="neutral" aria-label={deleteLabel} onClick={onDelete} />
+        <Button.Icon icon={Trash2Icon} variant="ghost" aria-label={deleteLabel} onClick={onDelete} />
       ) : (
         <AlertDialog>
-          <AlertDialog.Trigger render={<Button.Icon icon={Trash2Icon} variant="neutral" aria-label={deleteLabel} />} />
+          <AlertDialog.Trigger render={<Button.Icon icon={Trash2Icon} variant="ghost" aria-label={deleteLabel} />} />
           <AlertDialog.Popup>
             <AlertDialog.Title>Delete row?</AlertDialog.Title>
             <AlertDialog.Description>This row contains data and will be removed.</AlertDialog.Description>
-            <Button.Group>
+            <Button.List>
               <AlertDialog.Close>Cancel</AlertDialog.Close>
               <AlertDialog.Close onClick={onDelete}>Delete</AlertDialog.Close>
-            </Button.Group>
+            </Button.List>
           </AlertDialog.Popup>
         </AlertDialog>
       )}
       <Button.IconLink
         href={editHref}
         icon={ArrowBigRightIcon}
-        variant="neutral"
+        variant="ghost"
         aria-label={`Edit row ${rowNumber}`}
         onClick={onEdit}
       />
-    </Button.Group>
+    </Button.List>
   );
 }

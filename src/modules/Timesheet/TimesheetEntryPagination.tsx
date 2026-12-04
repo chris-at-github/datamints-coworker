@@ -11,7 +11,7 @@ export type TimesheetEntryPaginationProps = {
 // button stays visible but disabled, so the header does not shift.
 export function TimesheetEntryPagination({ previousId, nextId, onNavigate }: TimesheetEntryPaginationProps) {
   return (
-    <Button.Group>
+    <Button.List>
       <Button.Icon
         icon={ChevronLeftIcon}
         aria-label="Previous entry"
@@ -24,6 +24,6 @@ export function TimesheetEntryPagination({ previousId, nextId, onNavigate }: Tim
         disabled={!nextId}
         onClick={() => nextId && onNavigate(nextId)}
       />
-    </Button.Group>
+    </Button.List>
   );
 }

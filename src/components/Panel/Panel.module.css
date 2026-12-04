@@ -1,0 +1,14 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /* Area with its own background (theme), e.g. a form on a detail page. */
+  .panel {
+    padding: var(--spacing-24);
+    border-radius: var(--border-radius-default);
+  }
+
+  @media (width <= 60rem) {
+    .panel {
+      padding: var(--spacing-16);
+    }
+  }
+}

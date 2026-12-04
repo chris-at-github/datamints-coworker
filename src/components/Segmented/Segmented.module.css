@@ -1,0 +1,61 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /*
+   * Exactly one option active: single white tiles, the active one with a primary border.
+   * Native radio inputs over the tiles; no icons and no extras like "suggested".
+   */
+  .segmented {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-8);
+  }
+
+  .segmented__option {
+    position: relative;
+    display: flex;
+  }
+
+  .segmented__input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    margin: 0;
+    cursor: pointer;
+  }
+
+  .segmented__label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-8);
+    padding: calc(var(--spacing-12) - 2px) calc(var(--spacing-16) - 2px);
+    border: 2px solid transparent;
+    border-radius: var(--border-radius-default);
+    background: var(--theme-surface);
+    color: var(--theme-text);
+    font-size: var(--font-size-small);
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+    transition: border-color 0.12s;
+  }
+
+  /* Compact switch next to a label, e.g. Edit / Preview. */
+  .segmented--small .segmented__label {
+    padding: calc(var(--spacing-4) - 1px) calc(var(--spacing-12) - 2px);
+    font-size: var(--font-size-xsmall);
+  }
+
+  .segmented__input:focus-visible + .segmented__label {
+    outline: 2px solid var(--theme-outline);
+    outline-offset: 2px;
+  }
+
+  .segmented__option:hover .segmented__label {
+    border-color: var(--theme-neutral);
+  }
+
+  .segmented__input:checked + .segmented__label,
+  .segmented__option:hover .segmented__input:checked + .segmented__label {
+    border-color: var(--theme-primary);
+    color: var(--theme-text-important);
+  }
+}

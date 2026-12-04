@@ -143,7 +143,7 @@ export function RequirementEditor({ requirement: initialRequirement, autoPrepare
     <div className={styles["requirement-form"]}>
       <header className={styles["requirement-form__header"]}>
         <h2 className="display display--layout-2">{getDisplayTitle(requirement)}</h2>
-        <Button.Group>
+        <Button.List>
           <Button.Link href={LIST_URL} onClick={(event) => void navigateAfterSaves(event, LIST_URL)}>
             Back to the list
           </Button.Link>
@@ -157,7 +157,7 @@ export function RequirementEditor({ requirement: initialRequirement, autoPrepare
               )}
             </Menu.Popup>
           </Menu>
-        </Button.Group>
+        </Button.List>
       </header>
       <p className={styles["requirement-form__meta"]}>
         {STATUS_LABELS[requirement.status]}
@@ -187,8 +187,7 @@ export function RequirementEditor({ requirement: initialRequirement, autoPrepare
       </Field>
       <Field>
         <Field.Label>{FIELD_LABELS.description} (Markdown)</Field.Label>
-        <Field.Control
-          render={<textarea />}
+        <Field.Textarea
           className={styles["requirement-form__text"]}
           readOnly={isRunning}
           value={requirement.description}
@@ -198,8 +197,8 @@ export function RequirementEditor({ requirement: initialRequirement, autoPrepare
       </Field>
       <Field>
         <Field.Label>{FIELD_LABELS.internalDescription} (Markdown, not visible to the customer)</Field.Label>
-        <Field.Control
-          render={<textarea rows={6} />}
+        <Field.Textarea
+          rows={6}
           readOnly={isRunning}
           value={requirement.internalDescription}
           onChange={(event) => handleChange("internalDescription", event.currentTarget.value)}

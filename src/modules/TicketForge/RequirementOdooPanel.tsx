@@ -244,14 +244,14 @@ export function RequirementOdooPanel({ requirement, isBusy, onChange, waitForSav
                 The requirement can then be transferred to another target. The ticket in Odoo stays as it is and is
                 not deleted.
               </AlertDialog.Description>
-              <Button.Group>
+              <Button.List>
                 <AlertDialog.Close>Cancel</AlertDialog.Close>
                 <AlertDialog.Close
                   onClick={() => void run(() => unlinkTicket(requirement.id), "Unlinking failed.", "Odoo ticket unlinked.")}
                 >
                   Unlink
                 </AlertDialog.Close>
-              </Button.Group>
+              </Button.List>
             </AlertDialog.Popup>
           </AlertDialog>
         )}

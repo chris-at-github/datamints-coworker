@@ -6,7 +6,7 @@ import styles from "./StartPage.module.css";
 // One box per tool; the whole box is the link.
 export function StartPage() {
   return (
-    <main className="page__main">
+    <div className="page__main">
       <h1 className="page__header display display--layout-1">Datamints Co-Worker</h1>
       <ul className={styles["start-page__list"]}>
         {AREAS.map((area) => (
@@ -22,6 +22,6 @@ export function StartPage() {
           </li>
         ))}
       </ul>
-    </main>
+    </div>
   );
 }

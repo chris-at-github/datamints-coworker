@@ -1,0 +1,53 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /* Actions at the end of a panel; stays visible at the bottom while scrolling (desktop). */
+  .action-bar {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-8);
+    margin: 0 calc(var(--spacing-24) * -1) calc(var(--spacing-24) * -1);
+    padding: var(--spacing-16) var(--spacing-24);
+    border-radius: 0 0 var(--border-radius-default) var(--border-radius-default);
+    background: var(--theme-background);
+  }
+
+  .action-bar__spacer {
+    flex: 1;
+  }
+
+  /* E.g. "Unsaved changes". */
+  .action-bar__note {
+    color: var(--theme-text-muted);
+    font-size: var(--font-size-small);
+  }
+
+  @media (width <= 60rem) {
+    .action-bar {
+      position: static;
+      margin: 0;
+      padding: 0;
+      background: none;
+    }
+
+    .action-bar__note {
+      flex-basis: 100%;
+      order: -1;
+    }
+  }
+
+  /* In the narrow panel of a list section (design: .list-section__panel > .action-bar). */
+  .action-bar--panel {
+    margin: 0 calc(var(--spacing-8) * -1) calc(var(--spacing-8) * -1);
+    padding: var(--spacing-16);
+  }
+
+  @media (width <= 60rem) {
+    .action-bar--panel {
+      margin: 0;
+      padding: var(--spacing-16) 0 0;
+    }
+  }
+}

@@ -1,0 +1,37 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /* State of a record with a dot; only on detail pages, not in lists. */
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-8);
+    color: var(--theme-text-important);
+    font-size: var(--font-size-small);
+    white-space: nowrap;
+  }
+
+  /* Filled dot: active. */
+  .status::before {
+    content: "";
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--theme-text-important);
+  }
+
+  /* Orange dot: waits for the user. */
+  .status--pending::before {
+    background: var(--theme-primary);
+  }
+
+  /* Ring: no longer active. */
+  .status--revoked {
+    color: var(--theme-text-muted);
+  }
+
+  .status--revoked::before {
+    background: transparent;
+    border: 1.5px solid currentcolor;
+  }
+}

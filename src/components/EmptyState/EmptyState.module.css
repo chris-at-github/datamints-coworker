@@ -1,0 +1,21 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /* Empty list: icon and one sentence. */
+  .empty-state {
+    display: flex;
+    gap: var(--spacing-12);
+    align-items: flex-start;
+    padding: var(--spacing-24);
+    border-radius: var(--border-radius-default);
+    background: var(--theme-surface);
+    color: var(--theme-text-muted);
+    font-size: var(--font-size-small);
+  }
+
+  .empty-state code {
+    padding: 0 var(--spacing-4);
+    border-radius: var(--border-radius-small);
+    background: var(--theme-subtle);
+    color: var(--theme-text-important);
+  }
+}

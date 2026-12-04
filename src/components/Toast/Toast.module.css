@@ -1,0 +1,72 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /* Region at the bottom center; only the toasts themselves take clicks. */
+  .toast-region {
+    position: fixed;
+    left: 50%;
+    bottom: var(--spacing-24);
+    z-index: 10;
+    display: grid;
+    gap: var(--spacing-8);
+    width: min(32rem, 100% - 2 * var(--spacing-16));
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+
+  /* Confirmation after an action, in the dark theme. */
+  .toast {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--spacing-12);
+    padding: var(--spacing-12) var(--spacing-16);
+    border-radius: var(--border-radius-default);
+    font-size: var(--font-size-small);
+    animation: toast-in 0.2s ease-out;
+    pointer-events: auto;
+  }
+
+  /* Design: .toast .icon. */
+  .toast svg {
+    margin-top: 0.2em;
+  }
+
+  .toast__title {
+    display: block;
+    color: var(--theme-text-important);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .toast__body {
+    flex: 1;
+  }
+
+  /* E.g. "Undo". */
+  .toast__action {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--theme-text-important);
+    font: inherit;
+    font-weight: var(--font-weight-semibold);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+
+  .toast__action:hover {
+    color: var(--theme-primary);
+  }
+
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(var(--spacing-8));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .toast {
+      animation: none;
+    }
+  }
+}

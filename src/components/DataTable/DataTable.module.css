@@ -1,0 +1,148 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /*
+   * Read-only table with zebra rows instead of lines; rows become cards on mobile
+   * (data-label on every cell). The stripe color comes from --data-table-stripe, which a
+   * gray context such as Collapsible sets to white (design: .collapsible .data-table …).
+   */
+  .data-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: var(--font-size-small);
+  }
+
+  .data-table th {
+    padding: var(--spacing-8) var(--spacing-12);
+    color: var(--theme-text-muted);
+    font-weight: var(--font-weight-normal);
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .data-table td {
+    padding: var(--spacing-8) var(--spacing-12);
+    vertical-align: top;
+    color: var(--theme-text);
+  }
+
+  .data-table tbody td:first-child {
+    border-radius: var(--border-radius-default) 0 0 var(--border-radius-default);
+  }
+
+  .data-table tbody td:last-child {
+    border-radius: 0 var(--border-radius-default) var(--border-radius-default) 0;
+  }
+
+  .data-table tbody tr:nth-child(odd) td {
+    background: var(--data-table-stripe, var(--theme-subtle));
+  }
+
+  .data-table__nowrap {
+    white-space: nowrap;
+  }
+
+  /* The widest column. */
+  .data-table__wide {
+    width: 100%;
+  }
+
+  /* Technical names. */
+  .data-table code {
+    padding: 0 var(--spacing-4);
+    border-radius: var(--border-radius-small);
+    background: var(--theme-neutral);
+    color: var(--theme-text-important);
+    white-space: nowrap;
+  }
+
+  .data-table a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-4);
+    color: var(--theme-text-important);
+    text-decoration-color: var(--theme-border);
+    text-underline-offset: 0.2em;
+    white-space: nowrap;
+  }
+
+  /* Design: .data-table__app .icon. */
+  .data-table__app svg {
+    color: var(--theme-text-muted);
+  }
+
+  /* Design: .data-table a .icon. */
+  .data-table a svg {
+    width: 0.9em;
+    height: 0.9em;
+    color: var(--theme-text-muted);
+  }
+
+  .result {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-4);
+    white-space: nowrap;
+  }
+
+  .result--failed {
+    color: var(--theme-error);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .data-table__error {
+    color: var(--theme-error);
+  }
+
+  /* Tool or app with its icon. */
+  .data-table__app {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-8);
+    color: var(--theme-text-important);
+    white-space: nowrap;
+  }
+
+  @media (width <= 60rem) {
+    .data-table thead {
+      display: none;
+    }
+
+    .data-table,
+    .data-table tbody,
+    .data-table tr,
+    .data-table td {
+      display: block;
+    }
+
+    .data-table tr {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 0 var(--spacing-12);
+      padding: var(--spacing-8) var(--spacing-12);
+      border-radius: var(--border-radius-default);
+    }
+
+    .data-table td {
+      padding: 0;
+    }
+
+    .data-table tbody tr:nth-child(odd) {
+      background: var(--data-table-stripe, var(--theme-subtle));
+    }
+
+    .data-table tbody tr:nth-child(odd) td {
+      background: none;
+    }
+
+    .data-table td[data-label="Details"],
+    .data-table td[data-label="Created in Odoo"] {
+      grid-column: 1/-1;
+    }
+
+    .data-table td[data-label="Created in Odoo"]:empty,
+    .data-table td.data-table__empty {
+      display: none;
+    }
+  }
+}

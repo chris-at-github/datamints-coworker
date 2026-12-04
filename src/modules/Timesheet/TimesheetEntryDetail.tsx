@@ -186,8 +186,8 @@ export function TimesheetEntryDetail({
         </Field>
         <Field className={fullClassName}>
           <Field.Label>Booking text</Field.Label>
-          <Field.Control
-            render={<textarea rows={3} />}
+          <Field.Textarea
+            rows={3}
             className={textareaClassName}
             value={entry.bookingText}
             onChange={(event) => handleChange("bookingText", event.currentTarget.value)}
@@ -196,8 +196,8 @@ export function TimesheetEntryDetail({
         </Field>
         <Field className={fullClassName}>
           <Field.Label>Reviewed booking text</Field.Label>
-          <Field.Control
-            render={<textarea rows={3} />}
+          <Field.Textarea
+            rows={3}
             className={textareaClassName}
             value={entry.bookingTextReviewed}
             onChange={(event) => handleChange("bookingTextReviewed", event.currentTarget.value)}
@@ -222,10 +222,10 @@ export function TimesheetEntryDetail({
                   The next transfer creates a new line in Odoo. If the old line still exists there, the booking is
                   duplicated; the old line is not deleted.
                 </AlertDialog.Description>
-                <Button.Group>
+                <Button.List>
                   <AlertDialog.Close>Cancel</AlertDialog.Close>
                   <AlertDialog.Close onClick={handleUnlink}>Unlink</AlertDialog.Close>
-                </Button.Group>
+                </Button.List>
               </AlertDialog.Popup>
             </AlertDialog>
           )}
@@ -238,8 +238,8 @@ export function TimesheetEntryDetail({
         </div>
         <Field className={fullClassName}>
           <Field.Label>Internal booking text</Field.Label>
-          <Field.Control
-            render={<textarea rows={3} />}
+          <Field.Textarea
+            rows={3}
             className={textareaClassName}
             value={entry.bookingTextInternal}
             onChange={(event) => handleChange("bookingTextInternal", event.currentTarget.value)}

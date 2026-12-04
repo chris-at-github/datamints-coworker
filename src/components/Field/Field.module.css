@@ -1,37 +1,233 @@
 /* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
 @layer components {
-  /* Label above the control. */
+  /* Label above the control; hint and error between label and control. */
   .field {
-    display: flex;
-    flex-direction: column;
+    display: grid;
     gap: var(--spacing-4);
+    align-content: start;
+    min-width: 0;
   }
 
   .field__label {
-    color: var(--font-color-important);
-    font-size: var(--font-size-small);
-    font-weight: var(--font-weight-medium);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--spacing-4) var(--spacing-8);
+    color: var(--theme-text-subtle);
+    font-size: var(--font-size-xsmall);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
 
-  .field__control {
-    display: block;
+  legend.field__label {
+    margin-bottom: var(--spacing-4);
+  }
+
+  /* A button in the label, class from fieldLabelButtonClassName (design: .field__label .button). */
+  .field__label .field__button {
+    letter-spacing: 0;
+    text-transform: none;
+    margin-block: calc(var(--spacing-8) * -1);
+  }
+
+  .field__hint {
+    color: var(--theme-text-muted);
+    font-size: var(--font-size-xsmall);
+    font-weight: var(--font-weight-normal);
+    line-height: var(--font-line-height-compact);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .field__label + .field__hint {
+    margin-top: -2px;
+  }
+
+  .field > .field__hint + * {
+    margin-top: var(--spacing-4);
+  }
+
+  .field__error {
+    padding: var(--spacing-4) var(--spacing-8);
+    border-radius: var(--border-radius-default);
+    background: color-mix(in oklch, var(--theme-error) 9%, var(--theme-surface));
+    color: var(--theme-error);
+    font-size: var(--font-size-xsmall);
+    line-height: var(--font-line-height-compact);
+  }
+
+  /* Grows with its content. */
+  .textarea {
     width: 100%;
-    padding: var(--spacing-30);
-    border: 1px solid var(--color-ruler);
-    border-radius: var(--border-radius-small);
-    background: var(--color-base-white);
-
-    /* Textareas grow with their content where supported. */
+    min-height: 19rem;
+    padding: var(--spacing-12) var(--spacing-16);
+    border: 0;
+    border-radius: var(--border-radius-default);
+    background: var(--theme-field);
+    color: var(--theme-text-important);
+    font: inherit;
+    line-height: var(--font-line-height);
+    resize: vertical;
     field-sizing: content;
-    resize: none;
+  }
 
-    &:focus-visible {
-      outline: 2px solid var(--color-outline);
-      outline-offset: -2px;
+  /* Same height as .select (45px). */
+  .input {
+    width: 100%;
+    padding: var(--spacing-8) var(--spacing-12);
+    border: 0;
+    border-radius: var(--border-radius-default);
+    background: var(--theme-field);
+    color: var(--theme-text-important);
+    font: inherit;
+    line-height: var(--font-line-height);
+  }
+
+  .select {
+    width: 100%;
+    padding: var(--spacing-8) var(--spacing-40) var(--spacing-8) var(--spacing-12);
+    border: 0;
+    border-radius: var(--border-radius-default);
+    background: var(--theme-field);
+    color: var(--theme-text-important);
+    font: inherit;
+    line-height: var(--font-line-height);
+    appearance: none;
+    cursor: pointer;
+  }
+
+  /* Compact, with the native arrow, e.g. in a toolbar. */
+  .select--small {
+    width: auto;
+    padding: var(--spacing-4) var(--spacing-8);
+    font-size: var(--font-size-small);
+    line-height: var(--font-line-height-compact);
+    appearance: auto;
+    background: var(--theme-surface);
+  }
+
+  .textarea:hover,
+  .input:hover,
+  .select:hover {
+    background: var(--theme-field-active);
+  }
+
+  .textarea--compact {
+    min-height: 0;
+  }
+
+  .input::placeholder,
+  .textarea::placeholder {
+    color: var(--theme-text-muted);
+  }
+
+  .input[aria-invalid="true"] {
+    outline: 2px solid var(--theme-error);
+    outline-offset: 0;
+  }
+
+  /* Base UI marks a disabled control with data-disabled (design: :disabled). */
+  .input[data-disabled],
+  .textarea[data-disabled],
+  .select:disabled {
+    background: color-mix(in oklch, var(--theme-field) 40%, transparent);
+    color: var(--theme-text-muted);
+    cursor: not-allowed;
+  }
+
+  /*
+   * The design has two rules with this selector (background, then outline); merged at the
+   * position of the second, so the error outline of a focused input stays hidden as in the design.
+   */
+  .textarea:focus-visible,
+  .input:focus-visible,
+  .select:focus-visible {
+    background: var(--theme-field);
+    outline: 2px solid var(--theme-primary);
+    outline-offset: 0;
+  }
+
+  .textarea[aria-invalid="true"] {
+    outline: 2px solid var(--theme-error);
+    outline-offset: 0;
+  }
+
+  .select-field {
+    position: relative;
+    display: block;
+  }
+
+  .select-field__icon {
+    position: absolute;
+    top: 50%;
+    right: var(--spacing-12);
+    color: var(--theme-text-muted);
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  /* Several short fields side by side. */
+  .field-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--spacing-16);
+  }
+
+  /* Tools right of the label, e.g. Edit / Preview. */
+  .field__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-8);
+    min-height: 1.95rem;
+  }
+
+  .field__tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-8);
+  }
+
+  /* Read-only value in field height, e.g. a computed duration. */
+  .field__value {
+    color: var(--theme-text-important);
+    padding: var(--spacing-8) 0;
+  }
+
+  /* A tag in the label, class from fieldLabelTagClassName (design: .field__label .tag). */
+  .field__label .field__tag {
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .field__label label {
+    cursor: pointer;
+  }
+
+  /* Narrow field, e.g. number or date. */
+  .field--narrow {
+    max-width: 14rem;
+  }
+
+  /* Switch below the control, class from fieldToggleClassName. */
+  .field__toggle {
+    margin-top: var(--spacing-8);
+  }
+
+  @media (width <= 60rem) {
+    .textarea {
+      min-height: 12rem;
     }
 
-    &[readonly] {
-      background: var(--color-neutral-10);
+    .textarea--compact {
+      min-height: 0;
+    }
+
+    .field-row {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 }

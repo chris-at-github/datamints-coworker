@@ -1,0 +1,20 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /* Area of a detail page below the head. */
+  .section {
+    padding: var(--container-spacing-y-large) var(--container-spacing-x) 0;
+  }
+
+  .section--tight {
+    padding-top: var(--spacing-16);
+  }
+
+  .section__heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-8) var(--spacing-12);
+    margin-bottom: var(--spacing-heading);
+    font-size: var(--display-2-font-size);
+  }
+}

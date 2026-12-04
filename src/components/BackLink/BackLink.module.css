@@ -1,0 +1,27 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /* Way back to the list above a detail page. */
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-8);
+    color: var(--theme-text-muted);
+    font-size: var(--font-size-small);
+    text-decoration: none;
+    width: fit-content;
+  }
+
+  .back-link:hover {
+    color: var(--theme-text-important);
+  }
+
+  /* Same look as a button, e.g. back to the previous step of a dialog. */
+  button.back-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: var(--font-size-small);
+    cursor: pointer;
+  }
+}

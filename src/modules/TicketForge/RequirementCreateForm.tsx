@@ -48,11 +48,10 @@ export function RequirementCreateForm() {
       </Field>
       <Field>
         <Field.Label>Raw text</Field.Label>
-        <Field.Control
+        <Field.Textarea
           name="rawText"
           required
           placeholder="Notes from a meeting or the text of an email"
-          render={<textarea />}
           className={styles["requirement-form__text"]}
         />
       </Field>

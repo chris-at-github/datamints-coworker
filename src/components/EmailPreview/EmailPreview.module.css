@@ -1,0 +1,65 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /* Preview of a message or of Markdown, without a header line. */
+  .email-preview {
+    min-height: 19rem;
+    border-radius: var(--border-radius-default);
+    background: var(--theme-surface);
+    overflow: hidden;
+  }
+
+  .email-preview__body {
+    padding: var(--spacing-12) var(--spacing-16);
+    color: var(--theme-text-important);
+    overflow-wrap: anywhere;
+  }
+
+  .email-preview__body > * + * {
+    margin-top: var(--spacing-element);
+  }
+
+  .email-preview__body ul,
+  .email-preview__body ol {
+    padding-left: var(--spacing-24);
+  }
+
+  .email-preview__body a {
+    text-decoration-color: var(--theme-border);
+    text-underline-offset: 0.2em;
+  }
+
+  .email-preview--compact {
+    min-height: 0;
+  }
+
+  /* Format errors instead of the preview. */
+  .email-preview__errors {
+    display: grid;
+    gap: var(--spacing-4);
+    padding: var(--spacing-12) var(--spacing-16);
+  }
+
+  /* Raw text: line breaks stay. */
+  .email-preview__body--plain {
+    white-space: pre-wrap;
+  }
+
+  /*
+   * Markdown checklist from the converter, recognized by its checkboxes
+   * (design: .email-preview__body .checklist).
+   */
+  .email-preview__body ul:has(> li > input[type="checkbox"]) {
+    padding-left: 0;
+    list-style: none;
+  }
+
+  .email-preview__body h3 {
+    font-size: var(--display-4-font-size);
+  }
+
+  @media (width <= 60rem) {
+    .email-preview {
+      min-height: 12rem;
+    }
+  }
+}

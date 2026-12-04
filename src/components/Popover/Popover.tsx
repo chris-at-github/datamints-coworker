@@ -1,7 +1,8 @@
 "use client";
 
 import { Popover as BasePopover } from "@base-ui/react/popover";
-import { mergeStateClassName } from "@/lib/class-names";
+import type { ComponentProps } from "react";
+import { mergeClassName, mergeStateClassName } from "@/lib/class-names";
 import styles from "./Popover.module.css";
 
 // Client component: the parts merge className functions, see Button.tsx.
@@ -24,11 +25,12 @@ export type PopoverPopupProps = BasePopover.Popup.Props &
   Pick<BasePopover.Positioner.Props, "side" | "align" | "sideOffset">;
 
 // Portal and positioner are always needed, so they are part of the popup.
-export function PopoverPopup({ className, side, align, sideOffset = 4, ...props }: PopoverPopupProps) {
+// Right-aligned to the trigger by default, like the menu.
+export function PopoverPopup({ className, side, align = "end", sideOffset = 4, ...props }: PopoverPopupProps) {
   return (
     <BasePopover.Portal>
-      <BasePopover.Positioner side={side} align={align} sideOffset={sideOffset}>
-        <BasePopover.Popup className={mergeStateClassName(styles.popover__popup, className)} {...props} />
+      <BasePopover.Positioner className={styles["popover-positioner"]} side={side} align={align} sideOffset={sideOffset}>
+        <BasePopover.Popup className={mergeStateClassName(styles.popover, className)} data-theme="muted" {...props} />
       </BasePopover.Positioner>
     </BasePopover.Portal>
   );
@@ -45,4 +47,9 @@ export type PopoverCloseProps = BasePopover.Close.Props;
 // Without styles: callers pass the own button via the render prop.
 export function PopoverClose(props: PopoverCloseProps) {
   return <BasePopover.Close {...props} />;
+}
+
+// Actions at the end, e.g. "Done".
+export function PopoverFooter({ className, ...props }: ComponentProps<"div">) {
+  return <div className={mergeClassName(styles["popover__footer"], className)} {...props} />;
 }

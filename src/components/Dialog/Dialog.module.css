@@ -1,44 +1,171 @@
 /* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
 @layer components {
-  /* Backdrop and popup are portalled to the end of <body>, outside of .page. */
+  /*
+   * Base UI renders the popup as a <div> in a portal instead of a native <dialog> (design: .dialog,
+   * .dialog[open], .dialog::backdrop). Position, inset, margin, height and overflow reproduce the
+   * browser styles of a modal <dialog>, which the design relies on for centering.
+   * Header and footer stay, only the body scrolls.
+   */
+  .dialog {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    width: min(62rem, 100% - 2 * var(--spacing-16));
+    height: fit-content;
+    max-height: calc(100% - 2 * var(--spacing-32));
+    margin: auto;
+    padding: 0;
+    border: 0;
+    border-radius: var(--border-radius-default);
+    background: var(--theme-background);
+    color: var(--theme-text);
+    overflow: auto;
+  }
+
+  /* Short question without content, e.g. "Archive this page?". */
+  .dialog--small {
+    width: min(28rem, 100% - 2 * var(--spacing-16));
+  }
+
   .dialog__backdrop {
     position: fixed;
     inset: 0;
-    background: color-mix(in oklch, var(--color-base-black) 40%, transparent);
-    transition: opacity var(--transition-duration-default);
-
-    &[data-starting-style],
-    &[data-ending-style] {
-      opacity: 0;
-    }
+    background: color-mix(in oklch, var(--theme-text-important) 55%, transparent);
   }
 
-  .dialog__popup {
-    position: fixed;
-    top: 50%;
-    left: 50%;
+  .dialog__form {
     display: flex;
     flex-direction: column;
-    gap: var(--spacing-50);
-    width: min(400px, 100% - 2 * var(--page-spacing-x));
-    padding: var(--spacing-60);
-    border-radius: var(--border-radius-default);
-    background: var(--color-base-white);
-    translate: -50% -50%;
-    transition: opacity var(--transition-duration-default);
+    flex: 1 1 auto;
+    min-height: 0;
+  }
 
-    &[data-starting-style],
-    &[data-ending-style] {
-      opacity: 0;
-    }
+  .dialog__header {
+    display: grid;
+    gap: var(--spacing-4);
+    padding: var(--spacing-24);
   }
 
   .dialog__title {
-    margin: 0;
-    color: var(--font-color-important);
-    font-family: var(--display-font-family);
-    font-size: var(--display-font-size-3);
-    font-weight: var(--display-font-weight);
-    line-height: var(--display-line-height);
+    font-size: var(--display-2-font-size);
+  }
+
+  .dialog__subtitle {
+    color: var(--theme-text-muted);
+    font-size: var(--font-size-small);
+  }
+
+  /* Two columns: main left, aside right. */
+  .dialog__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: var(--spacing-24);
+    position: relative;
+    min-height: 0;
+    padding: var(--spacing-24);
+    overflow-y: auto;
+  }
+
+  .dialog__aside {
+    display: grid;
+    align-content: start;
+    gap: var(--spacing-24);
+  }
+
+  /* Across both columns, with a ruler. */
+  .dialog__wide {
+    grid-column: 1/-1;
+  }
+
+  .dialog__body > .dialog__wide {
+    padding-top: var(--spacing-24);
+    border-top: 1px solid var(--theme-ruler-subtle);
+  }
+
+  .dialog__toolbar {
+    display: flex;
+    justify-content: flex-end;
+    margin-block: calc(var(--spacing-8) * -1) calc(var(--spacing-12) * -1);
+  }
+
+  .dialog__error {
+    padding: var(--spacing-16) var(--spacing-24) 0;
+  }
+
+  /* Main action on the right. */
+  .dialog__footer {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: var(--spacing-8);
+    padding: var(--spacing-16) var(--spacing-24) var(--spacing-24);
+  }
+
+  @media (width <= 60rem) {
+    /* Full screen; small dialogs at the bottom. */
+    .dialog {
+      width: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      height: 100%;
+      margin: 0;
+      border-radius: 0;
+    }
+
+    .dialog--small {
+      height: auto;
+      margin: auto auto 0;
+    }
+
+    .dialog__body {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* Elements on the left of the footer, e.g. previous / next. */
+  .dialog__footer-start {
+    display: flex;
+    gap: var(--spacing-8);
+    margin-right: auto;
+  }
+
+  .dialog__main {
+    display: grid;
+    align-content: start;
+    gap: var(--spacing-24);
+  }
+
+  /* One column, e.g. a form or a list. */
+  .dialog__body--single {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Close button at the top right instead of "Cancel" in the footer. */
+  .dialog .dialog__close {
+    position: absolute;
+    top: var(--spacing-16);
+    right: var(--spacing-16);
+  }
+
+  .dialog__header:has(.dialog__close) {
+    padding-right: var(--spacing-64);
+  }
+
+  /* Moved by the header, offset set by DialogHeader.tsx (desktop only). */
+  @media (width > 60rem) {
+    .dialog {
+      translate: var(--dialog-x, 0) var(--dialog-y, 0);
+    }
+
+    .dialog__header {
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .dialog__header--dragging {
+      cursor: grabbing;
+    }
   }
 }

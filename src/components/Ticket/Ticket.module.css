@@ -1,0 +1,181 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /*
+   * Ticket cell: column 1 badge, column 2 aligned below each other:
+   * title → number | project → activity → meta.
+   */
+  .ticket {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: var(--spacing-4) var(--spacing-12);
+    min-width: 0;
+    align-content: start;
+  }
+
+  .ticket > :not(.ticket__type) {
+    grid-column: -2;
+  }
+
+  .ticket:not(:has(> .ticket__type)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ticket__type {
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    height: 1lh;
+  }
+
+  .ticket__line {
+    display: block;
+  }
+
+  /* A badge in the title line (design: .ticket__line > .ticket-badge). */
+  .ticket__line > .ticket__badge {
+    margin-right: var(--spacing-8);
+    position: relative;
+    top: -0.1em;
+  }
+
+  .ticket__title {
+    color: var(--theme-text-important);
+    font-weight: var(--font-weight-semibold);
+    text-decoration: none;
+    transition: color 0.12s;
+  }
+
+  a.ticket__title:hover,
+  a.ticket__title:focus-visible {
+    color: var(--theme-primary);
+  }
+
+  .ticket__number {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-4);
+    color: var(--theme-text-muted);
+    font-size: inherit;
+    font-weight: var(--font-weight-normal);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.12s;
+  }
+
+  /* Icon of the external link (design: .ticket__number .icon). */
+  .ticket__number svg {
+    width: 1em;
+    height: 1em;
+  }
+
+  .ticket__number:hover,
+  .ticket__number:focus-visible {
+    color: var(--theme-primary);
+  }
+
+  .ticket__context {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: var(--spacing-4);
+    color: var(--theme-text-muted);
+    font-size: var(--font-size-xsmall);
+    line-height: var(--font-line-height-compact);
+  }
+
+  .ticket__project {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .ticket__project::before {
+    content: "";
+    flex: none;
+    width: 1px;
+    height: 1em;
+    margin: 0 var(--spacing-8);
+    background: var(--theme-ruler-subtle);
+  }
+
+  .ticket__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-8) var(--spacing-16);
+    padding-top: var(--spacing-4);
+    color: var(--theme-text-muted);
+    font-size: var(--font-size-xsmall);
+  }
+
+  .ticket__meta-item {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-4) var(--spacing-8);
+  }
+
+  /* A badge in the meta line (design: .ticket__meta-item .ticket-badge). */
+  .ticket__meta-item .ticket__badge {
+    margin: 0;
+  }
+
+  .ticket__meta-item a {
+    color: var(--theme-text);
+    text-decoration-color: var(--theme-border);
+    text-underline-offset: 0.2em;
+  }
+
+  .ticket__meta-item a:hover {
+    color: var(--theme-text-important);
+  }
+
+  /* Large variant in the header of a detail page; the title is the <h1>. */
+  .ticket--large .ticket__type {
+    font-size: var(--display-1-font-size);
+    line-height: var(--display-line-height);
+  }
+
+  .ticket--large .ticket__context {
+    font-size: var(--font-size-small);
+  }
+
+  .ticket--large .ticket__title {
+    display: inline;
+    font-size: var(--display-1-font-size);
+    font-weight: var(--display-font-weight);
+    line-height: var(--display-line-height);
+  }
+
+  /*
+   * Sizes set by the parent (design: .list-row .ticket = default;
+   * .choice .ticket, .list-row--child .ticket, .option__button .ticket = small).
+   */
+  .ticket--default {
+    font-size: var(--font-size-default);
+  }
+
+  .ticket--small {
+    font-size: var(--font-size-small);
+  }
+
+  /* Finished entry (design: .list-row--muted .ticket__title). */
+  .ticket--muted .ticket__title {
+    color: var(--theme-text);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  /* The live dot is smaller in the activity line (design: .ticket__activity .live). */
+  .ticket__activity {
+    --live-size: 0.4rem;
+    --live-gap: var(--spacing-4);
+
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--spacing-4);
+    color: var(--theme-text-muted);
+    font-size: var(--font-size-xsmall);
+    line-height: var(--font-line-height-compact);
+  }
+}

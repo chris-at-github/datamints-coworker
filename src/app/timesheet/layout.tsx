@@ -15,9 +15,9 @@ export default async function TimesheetLayout({ children }: LayoutProps<"/timesh
   await connection();
 
   return (
-    <main className="page__main">
+    <div className="page__main">
       <AreaHeader area={TIMESHEET_AREA} />
       <TicketLinksProvider templates={readTicketUrlTemplates()}>{children}</TicketLinksProvider>
-    </main>
+    </div>
   );
 }

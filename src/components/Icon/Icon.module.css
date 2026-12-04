@@ -16,6 +16,17 @@
     stroke-linejoin: round;
   }
 
+  /* Filled shape, e.g. the star of a favorite. */
+  .icon--filled {
+    fill: currentcolor;
+  }
+
+  /* Draws attention in the primary color. */
+  .icon--attention {
+    color: var(--theme-primary);
+  }
+
+  /* Loading: replaces the icon of a button while its action runs. */
   .icon--spin {
     animation: spin 0.9s linear infinite;
   }

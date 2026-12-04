@@ -44,7 +44,7 @@ export function TicketAccessActions({ access }: TicketAccessActionsProps) {
 
   return (
     <div className={styles["ticket-access-actions"]}>
-      <Button.Group>
+      <Button.List>
         {access.status === "pending" &&
           (isAmbiguous ? (
             access.candidates.map((candidate) => (
@@ -64,7 +64,7 @@ export function TicketAccessActions({ access }: TicketAccessActionsProps) {
         <Button disabled={isBusy} onClick={() => void run(() => revokeAccess(access.id))}>
           {access.status === "pending" ? "Reject" : "Revoke"}
         </Button>
-      </Button.Group>
+      </Button.List>
       {message && (
         <p className={styles["ticket-access-actions__message"]} role="alert">
           {message}

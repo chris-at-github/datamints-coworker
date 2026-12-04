@@ -1,0 +1,25 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /* Section of a list page: heading with counter, then a gray panel with the list. */
+  .list-section {
+    padding: var(--spacing-32) var(--container-spacing-x) 0;
+  }
+
+  .list-section__heading {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-8);
+    margin-bottom: var(--spacing-block);
+    font-size: var(--display-3-font-size);
+  }
+
+  /* Directly after another section when only a collapsible follows. */
+  .list-section--tight {
+    padding-top: 0;
+  }
+
+  .list-section__panel {
+    padding: var(--spacing-8);
+    border-radius: var(--border-radius-default);
+  }
+}

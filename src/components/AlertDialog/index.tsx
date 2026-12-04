@@ -1,3 +1,5 @@
+import { DialogHeader } from "@/components/Dialog/DialogHeader";
+import { DialogFooter, type DialogFooterProps } from "@/components/Dialog/DialogLayout";
 import {
   AlertDialog as ClientAlertDialog,
   AlertDialogClose,
@@ -23,10 +25,17 @@ function AlertDialogRoot(props: AlertDialogProps) {
   return <ClientAlertDialog {...props} />;
 }
 
+// Without a body the footer keeps the white of the dialog.
+function AlertDialogFooter({ theme = "default", ...props }: DialogFooterProps) {
+  return <DialogFooter theme={theme} {...props} />;
+}
+
 export const AlertDialog = Object.assign(AlertDialogRoot, {
   Trigger: AlertDialogTrigger,
   Popup: AlertDialogPopup,
+  Header: DialogHeader,
   Title: AlertDialogTitle,
   Description: AlertDialogDescription,
   Close: AlertDialogClose,
+  Footer: AlertDialogFooter,
 });

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { DM_Sans } from "next/font/google";
 import "@/styles/application.css";
-import { Sidebar } from "@/modules/Sidebar/Sidebar";
+import { ToastProvider } from "@/components/Toast/Toast";
+import { AppShell } from "@/modules/AppShell/AppShell";
 
 // The design uses only 400 and 500 (docs/design/styleguide.md).
 const dmSans = DM_Sans({
@@ -30,10 +31,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${dmSans.variable} ${dmSansItalic.variable}`}>
       <body>
-        <div className="page">
-          <Sidebar />
-          {children}
-        </div>
+        <ToastProvider>
+          <AppShell>{children}</AppShell>
+        </ToastProvider>
       </body>
     </html>
   );

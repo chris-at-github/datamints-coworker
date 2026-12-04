@@ -1,0 +1,96 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /*
+   * Field that shows an Odoo record and opens the ticket picker; the link to Odoo next to it.
+   * In forms like .input (45px, field surface); --cell without border in table cells.
+   */
+  .ticket-select-field {
+    display: flex;
+    gap: var(--spacing-8);
+    align-items: stretch;
+  }
+
+  .ticket-select {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 2px;
+    padding: var(--spacing-8) var(--spacing-12);
+    border: 0;
+    border-radius: var(--border-radius-default);
+    background: var(--theme-field);
+    color: var(--theme-text-important);
+    font: inherit;
+    line-height: var(--font-line-height);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .ticket-select:hover {
+    background: var(--theme-field-active);
+  }
+
+  .ticket-select:focus-visible {
+    outline: 2px solid var(--theme-primary);
+    outline-offset: 0;
+  }
+
+  .ticket-select__line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-8);
+    min-width: 0;
+  }
+
+  .ticket-select__number {
+    color: var(--theme-text-muted);
+    font-size: var(--font-size-small);
+  }
+
+  .ticket-select__title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ticket-select__context {
+    color: var(--theme-text-muted);
+    font-size: var(--font-size-xsmall);
+    line-height: var(--font-line-height-compact);
+  }
+
+  .ticket-select__placeholder {
+    color: var(--theme-text-muted);
+  }
+
+  /* The link to Odoo as high as the field (design: .ticket-select-field > .button). */
+  .ticket-select-field > .ticket-select-field__link {
+    height: auto;
+    aspect-ratio: auto;
+    width: calc(1.3em + 2 * var(--spacing-8));
+  }
+
+  /* In a table cell: line 1 badge and number, line 2 the title small and gray. */
+  .ticket-select--cell {
+    padding: var(--spacing-4) var(--spacing-8);
+    background: transparent;
+    font-size: var(--font-size-small);
+    line-height: var(--font-line-height-compact);
+  }
+
+  .ticket-select--cell:hover {
+    background: var(--theme-subtle);
+  }
+
+  .ticket-select--cell .ticket-select__number {
+    color: var(--theme-text-important);
+    font-size: inherit;
+  }
+
+  .ticket-select--cell .ticket-select__title {
+    color: var(--theme-text-muted);
+    font-size: var(--font-size-xsmall);
+  }
+}

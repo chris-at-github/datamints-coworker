@@ -1,0 +1,44 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /*
+   * Pulsing dot for "active right now" (last 5 minutes).
+   * --live-size and --live-gap are set from outside, e.g. in the activity line of a ticket.
+   */
+  .live {
+    position: relative;
+    display: inline-block;
+    flex: none;
+    width: var(--live-size, 0.5rem);
+    height: var(--live-size, 0.5rem);
+    margin-right: var(--live-gap, 0);
+    border-radius: 50%;
+    background: var(--theme-text-important);
+  }
+
+  .live::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: inherit;
+    animation: live 2s ease-out infinite;
+  }
+
+  @keyframes live {
+    from {
+      transform: scale(1);
+      opacity: 0.5;
+    }
+
+    to {
+      transform: scale(2.6);
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .live::after {
+      animation: none;
+    }
+  }
+}

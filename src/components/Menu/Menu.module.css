@@ -1,45 +1,72 @@
 /* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
 @layer components {
-  /* The popup is portalled to the end of <body>, outside of .page. */
-  .menu__popup {
-    display: flex;
-    flex-direction: column;
-    min-width: 180px;
-
-    /* Long lists scroll; Base UI sets the space left in the viewport. */
-    max-height: min(60vh, var(--available-height));
-    padding: var(--spacing-4);
-    overflow-y: auto;
-    border: 1px solid var(--color-ruler);
-    border-radius: var(--border-radius-default);
-    background: var(--color-base-white);
-    box-shadow: 0 4px 16px color-mix(in oklch, var(--color-base-black) 15%, transparent);
-    transition: opacity var(--transition-duration-default);
-
-    &[data-starting-style],
-    &[data-ending-style] {
-      opacity: 0;
-    }
+  /*
+   * Floating area in the muted theme, without shadow and border. Base UI positions it
+   * (Positioner with sideOffset and align instead of the design's absolute position).
+   */
+  .menu-positioner {
+    z-index: 20;
   }
 
-  /* Base UI moves the focus through the entries and marks the current one. */
+  .menu {
+    min-width: 14rem;
+    padding: var(--spacing-4);
+    border-radius: var(--border-radius-default);
+
+    /* Long lists scroll; Base UI sets the space left in the viewport. */
+    max-height: var(--available-height);
+    overflow-y: auto;
+  }
+
   .menu__item {
-    display: block;
-    padding: var(--spacing-30) var(--spacing-12);
-    border-radius: var(--border-radius-small);
-    color: inherit;
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: var(--spacing-12);
+    padding: var(--spacing-8) var(--spacing-12);
+    border: 0;
+    border-radius: var(--border-radius-default);
+    background: transparent;
+    color: var(--theme-text-important);
+    font: inherit;
+    font-size: var(--font-size-small);
+    line-height: var(--font-line-height-compact);
+    text-align: left;
     text-decoration: none;
+    white-space: nowrap;
     cursor: pointer;
-    outline: none;
+  }
 
-    &[data-highlighted] {
-      background: var(--color-background-active);
-    }
+  /* Base UI moves the focus through the entries and marks the current one (design: :hover, :focus-visible). */
+  .menu__item[data-highlighted] {
+    background: var(--theme-surface);
+    outline-offset: -2px;
+  }
 
-    /* The entry of the page that is shown, e.g. in a list of pages. */
-    &[aria-current="page"] {
-      color: var(--font-color-important);
-      font-weight: var(--font-weight-medium);
-    }
+  /* Design: :disabled. */
+  .menu__item[data-disabled] {
+    color: var(--theme-text-muted);
+    background: transparent;
+    cursor: not-allowed;
+  }
+
+  /* The current entry; links use aria-current="page". */
+  .menu__item[aria-current="true"],
+  .menu__item[aria-current="page"] {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  /* Right-aligned extra, e.g. the booked hours of a page. */
+  .menu__item-meta {
+    margin-left: auto;
+    color: var(--theme-text-muted);
+    font-size: var(--font-size-xsmall);
+    font-weight: var(--font-weight-normal);
+  }
+
+  .menu__separator {
+    height: 1px;
+    margin: var(--spacing-4) var(--spacing-8);
+    background: var(--theme-ruler-subtle);
   }
 }

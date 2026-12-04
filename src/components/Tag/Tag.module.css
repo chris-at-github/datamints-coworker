@@ -1,0 +1,36 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /* Short extra information, e.g. in the meta line of a ticket. */
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-4);
+    padding: var(--spacing-4) var(--spacing-8);
+    border-radius: var(--border-radius-default);
+    background: var(--theme-neutral);
+    color: var(--theme-text-important);
+    font-size: var(--font-size-xsmall);
+    font-weight: var(--font-weight-semibold);
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  /* Icons inside the tag (design: .tag .icon). */
+  .tag svg {
+    width: 1.15em;
+    height: 1.15em;
+  }
+
+  /* Only in exceptions. */
+  .tag--primary {
+    background: var(--theme-primary);
+    color: var(--theme-primary-foreground);
+  }
+
+  /* Default for hints. */
+  .tag--quiet {
+    background: var(--theme-subtle);
+    color: var(--theme-text);
+    font-weight: var(--font-weight-normal);
+  }
+}

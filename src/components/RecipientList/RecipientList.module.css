@@ -1,0 +1,38 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /* Recipients from Odoo: name, email, note. */
+  .recipient-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--spacing-4);
+    padding: 0;
+    list-style: none;
+  }
+
+  .recipient {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--spacing-8);
+    padding: var(--spacing-8) var(--spacing-12);
+    border-radius: var(--border-radius-default);
+    background: var(--theme-surface);
+    font-size: var(--font-size-small);
+  }
+
+  .recipient__name {
+    color: var(--theme-text-important);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .recipient__email,
+  .recipient__note {
+    color: var(--theme-text-muted);
+  }
+
+  .recipient__email {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: break-word;
+  }
+}

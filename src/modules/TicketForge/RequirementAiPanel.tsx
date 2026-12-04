@@ -72,8 +72,8 @@ export function RequirementAiPanel({ requirement, run, onPrepare, onRefine, onUn
       )}
       <Field>
         <Field.Label>Instruction for refining</Field.Label>
-        <Field.Control
-          render={<textarea rows={2} />}
+        <Field.Textarea
+          rows={2}
           placeholder="E.g. „Punkt 3 ist out of scope“ or „Die Checkbox im Kontaktformular soll rein“"
           value={instruction}
           onChange={(event) => setInstruction(event.currentTarget.value)}

@@ -1,0 +1,53 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /* Choice from a few records, e.g. an ambiguous ticket number. Native radio inputs. */
+  .choice-group {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+    gap: var(--spacing-8);
+  }
+
+  /* Selected: 2px border in primary; hover: border in neutral. */
+  .choice {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--spacing-12);
+    padding: calc(var(--spacing-12) - 2px);
+    border: 2px solid transparent;
+    border-radius: var(--border-radius-default);
+    background: var(--theme-background);
+    cursor: pointer;
+    font-size: var(--font-size-small);
+    transition: border-color 0.12s;
+  }
+
+  .choice:hover {
+    border-color: var(--theme-neutral);
+  }
+
+  .choice:has(.choice__input:checked) {
+    border-color: var(--theme-primary);
+  }
+
+  .choice:has(.choice__input:focus-visible) {
+    outline: 2px solid var(--theme-outline);
+    outline-offset: 2px;
+  }
+
+  .choice__input {
+    width: 1rem;
+    height: 1rem;
+    margin: 0.3em 0 0;
+    accent-color: var(--theme-primary);
+  }
+
+  /* The card shows the focus instead. */
+  .choice__input:focus-visible {
+    outline: none;
+  }
+
+  .choice__body {
+    display: grid;
+    gap: var(--spacing-4);
+  }
+}

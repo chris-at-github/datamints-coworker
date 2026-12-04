@@ -15,9 +15,9 @@ export default async function TicketAccessLayout({ children }: LayoutProps<"/tic
   await connection();
 
   return (
-    <main className="page__main">
+    <div className="page__main">
       <AreaHeader area={TICKET_ACCESS_AREA} />
       <TicketLinksProvider templates={readTicketUrlTemplates()}>{children}</TicketLinksProvider>
-    </main>
+    </div>
   );
 }

@@ -25,10 +25,10 @@ export function TimesheetArchiveButton({ date, isArchived, isToday, onArchive, o
         <AlertDialog.Description>
           The page of {date} is hidden from the pagination. It can be restored from the list of archived pages.
         </AlertDialog.Description>
-        <Button.Group>
+        <Button.List>
           <AlertDialog.Close>Cancel</AlertDialog.Close>
           <AlertDialog.Close onClick={onArchive}>Archive</AlertDialog.Close>
-        </Button.Group>
+        </Button.List>
       </AlertDialog.Popup>
     </AlertDialog>
   );

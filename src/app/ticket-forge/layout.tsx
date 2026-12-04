@@ -15,9 +15,9 @@ export default async function TicketForgeLayout({ children }: LayoutProps<"/tick
   await connection();
 
   return (
-    <main className="page__main">
+    <div className="page__main">
       <AreaHeader area={TICKET_FORGE_AREA} />
       <TicketLinksProvider templates={readTicketUrlTemplates()}>{children}</TicketLinksProvider>
-    </main>
+    </div>
   );
 }

@@ -8,15 +8,27 @@ export type IconComponent = ComponentType<ComponentProps<"svg">>;
 
 export type IconProps = ComponentProps<"svg"> & {
   icon: IconComponent;
+  // Filled shape, e.g. the star of a favorite.
+  filled?: boolean;
+  // Primary color, e.g. for an entry that waits for the user.
+  attention?: boolean;
+  // Rotates, e.g. loader-circle while an action runs.
+  spin?: boolean;
 };
 
 // Decorative by default: the surrounding element provides the accessible name.
-export function Icon({ icon: IconSvg, className, ...props }: IconProps) {
+export function Icon({ icon: IconSvg, filled, attention, spin, className, ...props }: IconProps) {
   return (
     <IconSvg
       aria-hidden="true"
       focusable="false"
-      className={mergeClassName(styles.icon, className)}
+      className={mergeClassName(
+        styles.icon,
+        filled ? styles["icon--filled"] : undefined,
+        attention ? styles["icon--attention"] : undefined,
+        spin ? styles["icon--spin"] : undefined,
+        className,
+      )}
       {...props}
     />
   );
