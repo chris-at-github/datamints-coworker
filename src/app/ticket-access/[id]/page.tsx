@@ -25,13 +25,22 @@ export default async function TicketAccessDetailPage({ params }: PageProps<"/tic
     notFound();
   }
 
+  const ticketUrlTemplates = readTicketUrlTemplates();
   const recordUrlTemplates = {
     "mail.message": readMessageUrlTemplate(),
-    "project.task": readTicketUrlTemplates().project,
+    "project.task": ticketUrlTemplates.project,
     "ir.attachment": readAttachmentUrlTemplate(),
   };
 
   const [log, draft] = await Promise.all([findAccessLog(id), findDraft(id)]);
 
-  return <TicketAccessDetail access={access} log={log} draft={draft} recordUrlTemplates={recordUrlTemplates} />;
+  return (
+    <TicketAccessDetail
+      access={access}
+      log={log}
+      draft={draft}
+      ticketUrlTemplates={ticketUrlTemplates}
+      recordUrlTemplates={recordUrlTemplates}
+    />
+  );
 }

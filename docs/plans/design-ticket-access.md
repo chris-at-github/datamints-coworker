@@ -51,6 +51,13 @@ Taken while planning:
   sections as props, so nothing with a relative time is hydrated.
 - "Live" = last call within 5 minutes, "idle" = no activity for more than 24 hours (prototype).
 - Toasts use `useToast()` from Phase 1.
+- `FileListItem` gets an optional `download` link (small ghost icon link at the end), the kept
+  download of an attachment; `DetailHeader` gets `children` below ticket and actions (choice
+  cards, error).
+- `Field.SetHint` and `Field.SetError` for hints and errors inside a `Field.Set`; Base UI's
+  `Field.Hint` and `Field.Error` need a `Field` root around them.
+- The composer has one Reload in its toolbar already in the presentation step; the function step
+  adds the note and the invalid state.
 
 ## Checklist
 
@@ -60,7 +67,7 @@ Taken while planning:
       Revoked and rejected), ticket cell with activity line and live dot, nested subtasks, notice,
       empty states, row actions as small buttons with tooltips, errors as `Alert`;
       remove `TicketAccessActions.module.css`; badge tooltip in `TicketBadge`
-- [ ] Presentation: detail page with `DetailHeader`, `MetaList`, composer in a panel
+- [x] Presentation: detail page with `DetailHeader`, `MetaList`, composer in a panel
       (`Composer`, `FileList` with download icon link, `RecipientList`, `Segmented`,
       `EmailPreview`, `ActionBar`), log as `DataTable` in a collapsible, send and discard dialogs
       in the new dialog layout; remove `MessageDraftPanel.module.css`,

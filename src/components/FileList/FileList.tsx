@@ -1,5 +1,6 @@
-import { FileTextIcon } from "lucide-react";
+import { DownloadIcon, FileTextIcon } from "lucide-react";
 import { type ComponentProps, type ReactNode, useId } from "react";
+import { IconLink } from "@/components/Button/IconLink";
 import { Checkbox, type CheckboxProps } from "@/components/Checkbox/Checkbox";
 import { Icon, type IconComponent } from "@/components/Icon/Icon";
 import { mergeClassName } from "@/lib/class-names";
@@ -20,9 +21,11 @@ export type FileListItemProps = {
   checkbox?: Omit<CheckboxProps, "id">;
   // No longer in the ticket.
   isMissing?: boolean;
+  // Downloads the file, e.g. from Odoo; a small icon link at the end. Only with checkbox and date.
+  download?: { href: string; label: string };
 };
 
-export function FileListItem({ name, size, date, icon = FileTextIcon, checkbox, isMissing }: FileListItemProps) {
+export function FileListItem({ name, size, date, icon = FileTextIcon, checkbox, isMissing, download }: FileListItemProps) {
   const id = useId();
   const nameContent = (
     <>
@@ -37,6 +40,7 @@ export function FileListItem({ name, size, date, icon = FileTextIcon, checkbox, 
         styles.file,
         checkbox ? undefined : styles["file--readonly"],
         isMissing ? styles["file--missing"] : undefined,
+        download ? styles["file--download"] : undefined,
       )}
     >
       {checkbox && <Checkbox id={id} {...checkbox} />}
@@ -49,6 +53,19 @@ export function FileListItem({ name, size, date, icon = FileTextIcon, checkbox, 
       )}
       <span className={styles["file__size"]}>{size}</span>
       {date && <span className={styles["file__date"]}>{date}</span>}
+      {download && (
+        <IconLink
+          href={download.href}
+          icon={DownloadIcon}
+          size="small"
+          variant="ghost"
+          target="_blank"
+          rel="noreferrer"
+          aria-label={download.label}
+          data-tooltip="Download"
+          data-tooltip-align="end"
+        />
+      )}
     </li>
   );
 }

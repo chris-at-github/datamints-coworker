@@ -55,9 +55,18 @@
     grid-template-columns: minmax(0, 1fr) auto;
   }
 
+  /* With a download link at the end (app addition, not in the design). */
+  .file--download {
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  }
+
   @media (width <= 60rem) {
     .file {
       grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    .file--download {
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
     }
 
     .file__date {
