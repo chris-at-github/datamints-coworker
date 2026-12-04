@@ -9,8 +9,8 @@ export type ListRowProps = {
   main: ReactNode;
   // Small buttons only.
   actions?: ReactNode;
-  // Over the full width, e.g. choice cards or an error.
-  full?: ReactNode;
+  // Over the full width, e.g. choice cards or an error; each part in its own row.
+  full?: ReactNode[];
   // Child entry in the card of its parent, with a corner icon before the main content.
   isChild?: boolean;
   // Highlights the row briefly after a change.
@@ -33,7 +33,14 @@ export function ListRow({ main, actions, full, isChild, isFlashing, className }:
         {main}
       </div>
       {actions && <div className={styles["list-row__actions"]}>{actions}</div>}
-      {full && <div className={styles["list-row__full"]}>{full}</div>}
+      {full?.map(
+        (part, index) =>
+          part && (
+            <div key={index} className={styles["list-row__full"]}>
+              {part}
+            </div>
+          ),
+      )}
     </div>
   );
 }

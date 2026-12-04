@@ -41,7 +41,7 @@ export function AccessTicketCell({ access, templates, size, href, activity, meta
       access.status === "pending" ? (
         <>
           <Icon icon={InfoIcon} attention />
-          Matches {access.candidates.length} tickets in Odoo. Choose one.
+          Matches {access.candidates.length} tickets in Odoo. {size === "large" ? "Choose the right one to grant." : "Choose one."}
         </>
       ) : (
         "Ambiguous request"

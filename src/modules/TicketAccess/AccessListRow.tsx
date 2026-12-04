@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Alert } from "@/components/Alert/Alert";
 import { ListRow } from "@/components/ListRow/ListRow";
 import type { TicketAccess } from "./access";
+import { AccessChoiceGroup } from "./AccessChoiceGroup";
 import { TicketAccessActions } from "./TicketAccessActions";
 import { useAccessActions } from "./useAccessActions";
 
@@ -14,16 +15,22 @@ export type AccessListRowProps = {
   isChild?: boolean;
 };
 
-// One release in a card list: ticket cell, actions and an error below.
+// One release in a card list: ticket cell, actions, the tickets of an ambiguous number and an error below.
 export function AccessListRow({ access, main, isChild }: AccessListRowProps) {
   const actions = useAccessActions(access);
+  const isChoosing = access.status === "pending" && access.candidates.length > 1;
 
   return (
     <ListRow
       main={main}
       isChild={isChild}
       actions={<TicketAccessActions access={access} actions={actions} context="row" />}
-      full={actions.error ? <Alert variant="error">{actions.error}</Alert> : undefined}
+      full={[
+        isChoosing && (
+          <AccessChoiceGroup access={access} value={actions.choice} onChange={actions.choose} disabled={actions.busy !== null} />
+        ),
+        actions.error && <Alert variant="error">{actions.error}</Alert>,
+      ]}
     />
   );
 }

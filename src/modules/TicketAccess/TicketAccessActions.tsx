@@ -7,7 +7,6 @@ import type { TicketAccess } from "./access";
 import type { useAccessActions } from "./useAccessActions";
 
 const TYPE_NAMES = { helpdesk: "helpdesk ticket", project: "project task" } as const;
-const TYPE_ABBREVIATIONS = { helpdesk: "HD", project: "PR" } as const;
 
 export type TicketAccessActionsProps = {
   access: TicketAccess;
@@ -16,7 +15,7 @@ export type TicketAccessActionsProps = {
   context: "row" | "detail";
 };
 
-// Grant (one button per matching ticket if the number is ambiguous), reject or revoke;
+// Grant (the chosen ticket if the number is ambiguous), reject or revoke;
 // a release with a draft links to its detail page in the row.
 export function TicketAccessActions({ access, actions, context }: TicketAccessActionsProps) {
   const { busy, grant, reject, revoke } = actions;
@@ -26,28 +25,25 @@ export function TicketAccessActions({ access, actions, context }: TicketAccessAc
 
   if (access.status === "pending") {
     const isAmbiguous = access.candidates.length > 1;
+    const chosen = isAmbiguous
+      ? access.candidates.find((candidate) => getRowKey(candidate) === actions.choice)
+      : access.candidates[0];
     const rejectLabel = `Reject request ${access.requestedNumber}`;
 
     return (
       <>
-        {isAmbiguous ? (
-          access.candidates.map((candidate) => (
-            <Button
-              key={getRowKey(candidate)}
-              size={size}
-              icon={CheckIcon}
-              isLoading={busy === "grant"}
-              disabled={isBusy}
-              onClick={() => void grant(getRowKey(candidate))}
-            >
-              Grant {TYPE_ABBREVIATIONS[candidate.type]} {candidate.number}
-            </Button>
-          ))
-        ) : (
-          <Button size={size} icon={CheckIcon} isLoading={busy === "grant"} disabled={isBusy} onClick={() => void grant()}>
-            Grant
-          </Button>
-        )}
+        <Button
+          size={size}
+          icon={CheckIcon}
+          isLoading={busy === "grant"}
+          disabled={isBusy || !chosen}
+          onClick={() => void grant()}
+          aria-label={chosen ? `Grant access to ${TYPE_NAMES[chosen.type]} ${chosen.number}` : "Grant access, choose a ticket first"}
+          data-tooltip={chosen ? undefined : "Choose a ticket first"}
+          data-tooltip-align={chosen ? undefined : "end"}
+        >
+          Grant
+        </Button>
         {isRow ? (
           <Button.Icon
             size="small"

@@ -14,6 +14,8 @@ export function useAccessActions(access: TicketAccess) {
   const router = useRouter();
   const [busy, setBusy] = useState<AccessAction | null>(null);
   const [error, setError] = useState("");
+  // The chosen candidate of an ambiguous number.
+  const [choice, setChoice] = useState<string | null>(null);
 
   async function run(action: AccessAction, request: () => Promise<unknown>) {
     setBusy(action);
@@ -33,8 +35,10 @@ export function useAccessActions(access: TicketAccess) {
   return {
     busy,
     error,
-    // The candidate key is only needed if the number matched several tickets.
-    grant: (candidateKey?: string) => run("grant", () => grantAccess(access.id, candidateKey)),
+    choice,
+    choose: setChoice,
+    // An ambiguous number grants the chosen candidate.
+    grant: () => run("grant", () => grantAccess(access.id, choice ?? undefined)),
     reject: () => run("reject", () => revokeAccess(access.id)),
     revoke: () => run("revoke", () => revokeAccess(access.id)),
   };
