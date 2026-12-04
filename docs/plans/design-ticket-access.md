@@ -55,7 +55,7 @@ Taken while planning:
 ## Checklist
 
 - [x] Plan
-- [ ] Presentation: area layout with `PageHeader` instead of `AreaHeader`, time helpers
+- [x] Presentation: area layout with `PageHeader` instead of `AreaHeader`, time helpers
 - [ ] Presentation: overview as sections with card lists (Needs you, Active with idle collapsible,
       Revoked and rejected), ticket cell with activity line and live dot, nested subtasks, notice,
       empty states, row actions as small buttons with tooltips, errors as `Alert`;
