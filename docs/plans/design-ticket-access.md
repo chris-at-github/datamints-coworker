@@ -1,0 +1,77 @@
+# Design Ticket Access (Redesign Phase 2)
+
+## Context & Goal
+
+Ticket Access (`/ticket-access` and `/ticket-access/[id]`) takes over the redesign of
+`docs/design/prototypes/ticket-access.html` on top of the components from Phase 1. The gap analysis
+(migration-notes §12) sorted every change into presentation, changed function or new data; the
+user decided the open questions. Presentation and function changes go into separate commits. The
+module CSS of the area is cleaned up per migration-notes §7.
+
+## Non-Goals
+
+- No "Revoke all N" bulk action for idle releases (left out for now).
+- No UI for a request without a matching ticket: `ticket_access_request` already fails if Odoo has
+  no ticket with the number.
+- No Prisma schema change; the new log entries use the existing `TicketAccessLog` table.
+- No changes to Ticket Forge, Timesheet, the Ticket Picker or the MCP tools.
+- No merge to `main`.
+
+## Acceptance Criteria
+
+1. Overview and detail page match the prototype at 375 px and 1200 px.
+2. The changed functions (checklist "Function") work as described.
+3. Existing functions work as before: grant, reject, revoke, save / send / discard the draft,
+   notifications, the counter in the navigation.
+4. No module CSS overrides a component.
+5. `ddev exec npm run lint` is green before every commit, `ddev exec npm run build` at the end.
+
+## Open Decisions
+
+Decided by the user:
+
+| Question | Decision |
+|---|---|
+| Base of the branch | Phase 1 squash-merged to `main` first, branch from `main` |
+| "Requested as", "Requested", "Granted" on the detail page | Dropped (meta list as in the prototype) |
+| Hint "Written by Claude Code on … replaces this one" | Dropped |
+| Explanations next to Reload (upload in Odoo, followers) | Dropped |
+| Download of an attachment | Kept as a small icon link next to the file name |
+| Link "Created by Claude Code below its parent release" on the detail page | Dropped; the overview nests the subtask in the parent's card |
+| Request without matching ticket | Cannot happen (tool fails), no UI |
+| State of the tabs | Client state as in the prototype (not in the URL) |
+| "Revoke all N" | Left out; the idle releases are revoked one by one |
+| "Stage in Odoo" | Read from Odoo on the server when the detail page renders; "–" if it fails or the release is not active |
+
+Taken while planning:
+
+- Relative and day-based times ("4 min ago", "Today, 18:13") are rendered on the server, like
+  the dates today; the page renders again on every change event. Helpers go to `src/lib/date.ts`.
+- The list rows stay server components; a client component only switches the tabs and gets the
+  sections as props, so nothing with a relative time is hydrated.
+- "Live" = last call within 5 minutes, "idle" = no activity for more than 24 hours (prototype).
+- Toasts use `useToast()` from Phase 1.
+
+## Checklist
+
+- [x] Plan
+- [ ] Presentation: area layout with `PageHeader` instead of `AreaHeader`, time helpers
+- [ ] Presentation: overview as sections with card lists (Needs you, Active with idle collapsible,
+      Revoked and rejected), ticket cell with activity line and live dot, nested subtasks, notice,
+      empty states, row actions as small buttons with tooltips, errors as `Alert`;
+      remove `TicketAccess.module.css`, `AccessTicket.module.css`, `TicketAccessActions.module.css`
+- [ ] Presentation: detail page with `DetailHeader`, `MetaList`, composer in a panel
+      (`Composer`, `FileList` with download icon link, `RecipientList`, `Segmented`,
+      `EmailPreview`, `ActionBar`), log as `DataTable` in a collapsible, send and discard dialogs
+      in the new dialog layout; remove `MessageDraftPanel.module.css`,
+      `MessageAttachmentList.module.css`
+- [ ] Function: tabs All / Needs you / Active / Revoked with counters; page title with the count
+- [ ] Function: ambiguous number with choice cards and one Grant button
+- [ ] Function: revoke with an inline confirmation ("Revoke?", resets after 3 s)
+- [ ] Function: toasts after the actions, flash of a granted row
+- [ ] Function: composer with one Reload, note "To send: …" / "Unsaved changes", invalid state of
+      the message field
+- [ ] Function: log entries "Release granted" and "Release revoked"
+- [ ] Function: tag "Asked again, revoked earlier"
+- [ ] New data: "Stage in Odoo" in the meta list
+- [ ] Build, check points for 375 px and 1200 px, archive the plan
