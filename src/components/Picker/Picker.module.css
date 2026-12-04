@@ -1,0 +1,98 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /*
+   * Ticket Picker inside a dialog: navigation on the left (Navigation with variant="picker"),
+   * heading, search, toggles and the option list on the right. Only the content scrolls;
+   * header, navigation and footer stay.
+   */
+  .picker {
+    display: grid;
+    flex: 1 1 26rem;
+    grid-template-columns: 13rem minmax(0, 1fr);
+    gap: var(--spacing-24);
+    min-height: 0;
+    padding: var(--spacing-20) 0 0 var(--spacing-20);
+    overflow: hidden;
+  }
+
+  /* Padding of 4px, so focus outlines are not cut off by the scroll area. */
+  .picker__navigation,
+  .picker__content {
+    position: relative;
+    min-height: 0;
+    padding: var(--spacing-4) var(--spacing-4) var(--spacing-24);
+    overflow-y: auto;
+  }
+
+  .picker__navigation {
+    display: grid;
+    align-content: start;
+    gap: var(--spacing-24);
+  }
+
+  .picker__content {
+    display: grid;
+    align-content: start;
+    gap: var(--spacing-12);
+    min-width: 0;
+    padding-right: var(--spacing-24);
+  }
+
+  .picker__heading {
+    font-size: var(--display-4-font-size);
+  }
+
+  .picker__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-8) var(--spacing-12);
+  }
+
+  /* Design: .picker__toolbar .input; the search input is the first child. */
+  .picker__toolbar > :first-child {
+    flex: 1 1 14rem;
+    width: auto;
+  }
+
+  .picker__group-label {
+    margin-top: var(--spacing-20);
+    margin-bottom: var(--spacing-4);
+    color: var(--theme-text-subtle);
+    font-size: var(--font-size-xsmall);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .picker__group-label:first-child {
+    margin-top: 0;
+  }
+
+  .picker__hint {
+    color: var(--theme-text-muted);
+    font-size: var(--font-size-small);
+  }
+
+  /* Mobile: the navigation as a horizontal bar above the list. */
+  @media (width <= 60rem) {
+    .picker {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: var(--spacing-12);
+      padding: var(--spacing-16) 0 0 var(--spacing-16);
+    }
+
+    .picker__navigation {
+      display: flex;
+      gap: var(--spacing-4);
+      padding-right: var(--spacing-16);
+      padding-bottom: var(--spacing-8);
+      overflow-x: auto;
+    }
+
+    .picker__content {
+      padding-right: var(--spacing-16);
+    }
+  }
+}

@@ -1,46 +1,45 @@
 "use client";
 
-import { PinIcon, PinOffIcon } from "lucide-react";
+import { FolderIcon, LifeBuoyIcon, PinIcon } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
+import { Alert } from "@/components/Alert/Alert";
+import { BackButton } from "@/components/BackLink/BackLink";
 import { Button } from "@/components/Button";
-import { ToggleGroup } from "@/components/ToggleGroup";
+import { EmptyState } from "@/components/EmptyState/EmptyState";
+import { Field } from "@/components/Field";
+import { Loading } from "@/components/Loading/Loading";
+import { NavigationButton, NavigationGroup } from "@/components/Navigation/Navigation";
+import { Option, OptionList } from "@/components/OptionList/OptionList";
+import { PickerGroupLabel, PickerHeading, PickerHint, PickerToolbar } from "@/components/Picker/Picker";
+import { Segmented } from "@/components/Segmented/Segmented";
+import { Ticket } from "@/components/Ticket/Ticket";
 import type { TicketType } from "@/modules/Timesheet/entries";
-import { type TicketSource } from "./api";
-import { PickerList } from "./PickerList";
-import { TicketRowContent } from "./TicketRowContent";
-import { getGroupTitle, getRowKey, type TicketGroupRow, type TicketGroupSearch, type TicketRow } from "./tickets";
+import { ticketSource, type TicketSource } from "./api";
+import { OPTION_ATTRIBUTE, PickerPopup, useStartFocus } from "./PickerPopup";
+import { filterRows, TicketOptions } from "./TicketListPanel";
+import type { TicketGroupRow, TicketGroupSearch, TicketRow } from "./tickets";
 import { useLoad } from "./useLoad";
-import styles from "./TicketPicker.module.css";
 
 const MIN_QUERY_LENGTH = 2;
 const SEARCH_DELAY = 250;
 
-const WORDING: Record<TicketType, { title: string; group: string; placeholder: string; empty: string }> = {
-  helpdesk: { title: "Helpdesk", group: "team", placeholder: "Search team", empty: "No ticket in this team." },
-  project: { title: "Projects", group: "project", placeholder: "Search project or customer", empty: "No task in this project." },
+const WORDING: Record<TicketType, { heading: string; placeholder: string; empty: string; back: string }> = {
+  helpdesk: { heading: "Choose a team", placeholder: "Search team", empty: "No team found.", back: "All teams" },
+  project: { heading: "Choose a project", placeholder: "Search project or customer", empty: "No project found.", back: "All projects" },
 };
 
 export type GroupPanelProps = {
   type: TicketType;
   source: TicketSource;
-  onPick: (row: TicketRow) => void;
-  // E.g. the favorite star of a ticket row.
-  renderAction?: (row: TicketRow) => ReactNode;
+  renderOption: (row: TicketRow) => ReactNode;
 };
 
 // Two steps: pick a team or project, then one of its open tickets.
-export function GroupPanel({ type, source, onPick, renderAction }: GroupPanelProps) {
+export function GroupPanel({ type, source, renderOption }: GroupPanelProps) {
   const [group, setGroup] = useState<TicketGroupRow | null>(null);
 
   return group ? (
-    <GroupTickets
-      type={type}
-      group={group}
-      source={source}
-      onBack={() => setGroup(null)}
-      onPick={onPick}
-      renderAction={renderAction}
-    />
+    <GroupTickets type={type} group={group} source={source} onBack={() => setGroup(null)} renderOption={renderOption} />
   ) : (
     <GroupChoice type={type} source={source} onChoose={setGroup} />
   );
@@ -53,9 +52,9 @@ export type GroupChoiceProps = {
 };
 
 // Without a query only the pinned and recently used groups; from two characters a search in Odoo.
-// Also used on its own, e.g. to choose the team or project of a new ticket.
 export function GroupChoice({ type, source, onChoose }: GroupChoiceProps) {
   const wording = WORDING[type];
+  const inputRef = useStartFocus<HTMLInputElement>();
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState<{ query: string; result: TicketGroupSearch | null; error: string } | null>(null);
   const lists = useLoad(type, () => source.getGroupLists(type));
@@ -106,141 +105,198 @@ export function GroupChoice({ type, source, onChoose }: GroupChoiceProps) {
     }
   }
 
+  function renderList(groups: TicketGroupRow[], emptyText: string) {
+    return groups.length === 0 ? (
+      <EmptyState>{emptyText}</EmptyState>
+    ) : (
+      <OptionList>
+        {groups.map((group) => (
+          <GroupOption key={`${group.type}-${group.odooId}`} group={group} onChoose={onChoose} onTogglePin={togglePin} />
+        ))}
+      </OptionList>
+    );
+  }
+
   const currentSearch = isSearching && search?.query === trimmed ? search : null;
-  const sections = isSearching
-    ? [{ items: currentSearch?.result?.groups ?? [] }]
-    : [
-        { label: "Pinned", items: lists.data?.pinned ?? [] },
-        { label: "Recently used", items: lists.data?.recent ?? [] },
-      ];
-  const total = currentSearch?.result?.total ?? 0;
-  const shown = currentSearch?.result?.groups.length ?? 0;
-  let status;
+  let results;
 
   if (isSearching) {
-    status = currentSearch?.error ? (
-      <p className={styles["ticket-picker__error"]}>{currentSearch.error}</p>
-    ) : !currentSearch ? (
-      <p>Searching…</p>
-    ) : undefined;
+    const total = currentSearch?.result?.total ?? 0;
+    const shown = currentSearch?.result?.groups.length ?? 0;
+
+    results = !currentSearch ? (
+      <Loading>Searching in Odoo …</Loading>
+    ) : currentSearch.error ? (
+      <Alert variant="error">{currentSearch.error}</Alert>
+    ) : (
+      <div>
+        <PickerGroupLabel>Results</PickerGroupLabel>
+        {renderList(currentSearch.result?.groups ?? [], wording.empty)}
+        {total > shown && (
+          <PickerHint>
+            {total} matches, the first {shown} are shown. Refine the search.
+          </PickerHint>
+        )}
+      </div>
+    );
   } else if (lists.error) {
-    status = <p className={styles["ticket-picker__error"]}>{lists.error}</p>;
+    results = <Alert variant="error">{lists.error}</Alert>;
+  } else if (!lists.data) {
+    results = <Loading>Loading …</Loading>;
+  } else {
+    results = (
+      <div>
+        {lists.data.pinned.length > 0 && (
+          <>
+            <PickerGroupLabel>Pinned</PickerGroupLabel>
+            {renderList(lists.data.pinned, "")}
+          </>
+        )}
+        <PickerGroupLabel>Recently used</PickerGroupLabel>
+        {renderList(lists.data.recent, "Nothing used recently.")}
+      </div>
+    );
   }
 
   return (
-    <div className={styles["ticket-picker__panel"]}>
-      <h3 className={styles["ticket-picker__title"]}>
-        {wording.title}: choose a {wording.group}
-      </h3>
-      <PickerList
-        query={query}
-        onQueryChange={setQuery}
+    <>
+      <PickerHeading>{wording.heading}</PickerHeading>
+      <Field.Control
+        ref={inputRef}
+        type="search"
+        value={query}
+        onChange={(event) => setQuery(event.currentTarget.value)}
         placeholder={wording.placeholder}
-        sections={sections}
-        getKey={(group) => `${group.type}-${group.odooId}`}
-        renderItem={(group) => (
-          <>
-            {/* Long names are cut off; the tooltip shows the full text. */}
-            <span className={styles["ticket-picker__group-name"]} title={getGroupTitle(group)}>
-              {group.name}
-            </span>
-            {group.customer && <span className={styles["ticket-picker__muted"]}>{group.customer}</span>}
-            <Button.Icon
-              icon={group.pinned ? PinOffIcon : PinIcon}
-              aria-label={group.pinned ? `Unpin ${group.name}` : `Pin ${group.name}`}
-              className={styles["ticket-picker__row-button"]}
-              tabIndex={-1}
-              onClick={(event) => {
-                // Pins without opening the group.
-                event.stopPropagation();
-                void togglePin(group);
-              }}
-            />
-          </>
-        )}
-        onPick={onChoose}
-        status={status}
-        emptyText={
-          isSearching
-            ? `No ${wording.group} found. Try another name${type === "project" ? " or the customer" : ""}.`
-            : `Search a ${wording.group} by name; pinned and recently used ones are listed here.`
-        }
+        aria-label={wording.placeholder}
+        data-autofocus
       />
-      {isSearching && total > shown && (
-        <p className={styles["ticket-picker__hint"]}>
-          {total} matches, the first {shown} are shown. Refine the search.
-        </p>
-      )}
-    </div>
+      {results}
+    </>
   );
 }
+
+type GroupOptionProps = {
+  group: TicketGroupRow;
+  onChoose: (group: TicketGroupRow) => void;
+  onTogglePin: (group: TicketGroupRow) => void;
+};
+
+// Name and customer below it, a pin instead of the star.
+function GroupOption({ group, onChoose, onTogglePin }: GroupOptionProps) {
+  return (
+    <Option
+      {...{ [OPTION_ATTRIBUTE]: "" }}
+      onClick={() => onChoose(group)}
+      actions={
+        <Button.Icon
+          icon={PinIcon}
+          isIconFilled={group.pinned}
+          variant="ghost"
+          size="small"
+          aria-pressed={group.pinned}
+          aria-label={`Pin ${group.name}`}
+          data-tooltip={group.pinned ? "Unpin" : "Pin"}
+          data-tooltip-align="end"
+          onClick={() => onTogglePin(group)}
+        />
+      }
+    >
+      <Ticket size="small" isInline title={group.name} titleLang="de" project={group.customer || undefined} />
+    </Option>
+  );
+}
+
+type Scope = "mine" | "all";
+
+const SCOPE_OPTIONS: { value: Scope; label: string }[] = [
+  { value: "mine", label: "Assigned to me" },
+  { value: "all", label: "All open" },
+];
 
 type GroupTicketsProps = {
   type: TicketType;
   group: TicketGroupRow;
   source: TicketSource;
   onBack: () => void;
-  onPick: (row: TicketRow) => void;
-  renderAction?: (row: TicketRow) => ReactNode;
+  renderOption: (row: TicketRow) => ReactNode;
 };
 
-type Scope = "mine" | "all";
-
 // Open tickets of the group with a local filter; the scope changes the Odoo query.
-function GroupTickets({ type, group, source, onBack, onPick, renderAction }: GroupTicketsProps) {
-  const wording = WORDING[type];
+function GroupTickets({ type, group, source, onBack, renderOption }: GroupTicketsProps) {
+  const inputRef = useStartFocus<HTMLInputElement>();
   const [scope, setScope] = useState<Scope>("mine");
   const [filter, setFilter] = useState("");
   const tickets = useLoad(`${group.odooId}-${scope}`, () => source.openGroup(group, scope === "mine"));
-  const query = filter.trim().toLowerCase();
-  const rows = (tickets.data?.rows ?? []).filter(
-    (row) => row.number.includes(query) || row.title.toLowerCase().includes(query),
-  );
-  const status = tickets.error ? (
-    <p className={styles["ticket-picker__error"]}>{tickets.error}</p>
-  ) : tickets.data === null ? (
-    <p>Loading…</p>
-  ) : undefined;
+  const rows = tickets.data && filterRows(tickets.data.rows, filter);
 
   return (
-    <div className={styles["ticket-picker__panel"]}>
-      <nav aria-label="Breadcrumb" className={styles["ticket-picker__breadcrumb"]}>
-        <button type="button" className={styles["ticket-picker__breadcrumb-link"]} onClick={onBack}>
-          {wording.title}
-        </button>
-        <span aria-hidden="true">›</span>
-        {/* The name from Odoo once loaded, as it may have changed. */}
-        <span aria-current="page" title={getGroupTitle(tickets.data?.group ?? group)}>
-          {tickets.data?.group.name ?? group.name}
-        </span>
-      </nav>
-      <PickerList
-        query={filter}
-        onQueryChange={setFilter}
-        placeholder={type === "helpdesk" ? "Filter tickets" : "Filter tasks"}
-        sections={[{ items: rows }]}
-        getKey={getRowKey}
-        renderItem={(row) => <TicketRowContent row={row} action={renderAction?.(row)} />}
-        onPick={onPick}
-        status={status}
+    <>
+      <BackButton onClick={onBack}>{WORDING[type].back}</BackButton>
+      {/* The name from Odoo once loaded, as it may have changed. */}
+      <PickerHeading lang="de">{tickets.data?.group.name ?? group.name}</PickerHeading>
+      <PickerToolbar>
+        <Field.Control
+          ref={inputRef}
+          type="search"
+          value={filter}
+          onChange={(event) => setFilter(event.currentTarget.value)}
+          placeholder="Filter by number or title"
+          aria-label="Filter tickets"
+          data-autofocus
+        />
+        <Segmented size="small" aria-label="Which tickets" options={SCOPE_OPTIONS} value={scope} onValueChange={setScope} />
+      </PickerToolbar>
+      <TicketOptions
+        rows={rows}
+        error={tickets.error}
         emptyText={
-          query
-            ? "No ticket matches the filter."
-            : scope === "mine"
-              ? `${wording.empty.replace(".", " assigned to you.")} Switch to "All open".`
-              : wording.empty
+          scope === "mine" && !filter.trim() ? "Nothing assigned to you here. Switch to “All open”." : "No open ticket matches."
         }
-        toolbar={
-          <ToggleGroup
-            value={[scope]}
-            onValueChange={(value) => value[0] && setScope(value[0] === "all" ? "all" : "mine")}
-            aria-label="Tickets"
-          >
-            <ToggleGroup.Item value="mine">Assigned to me</ToggleGroup.Item>
-            <ToggleGroup.Item value="all">All open</ToggleGroup.Item>
-          </ToggleGroup>
-        }
+        renderOption={renderOption}
       />
-    </div>
+    </>
+  );
+}
+
+export const GROUP_NAVIGATION: Record<TicketType, { label: string; icon: typeof FolderIcon }> = {
+  helpdesk: { label: "Helpdesk", icon: LifeBuoyIcon },
+  project: { label: "Projects", icon: FolderIcon },
+};
+
+const GROUP_LABELS: Record<TicketType, string> = { helpdesk: "Helpdesk team", project: "Project" };
+
+// Helpdesk first, like in the navigation of the ticket mode.
+export const GROUP_TYPES: TicketType[] = ["helpdesk", "project"];
+
+export type GroupPickerPopupProps = {
+  // The type shown first, e.g. of the chosen group.
+  initialType?: TicketType;
+  onChoose: (group: TicketGroupRow) => void;
+  source?: TicketSource;
+};
+
+// The team or project of a new ticket: only the group lists; choosing one closes the dialog.
+export function GroupPickerPopup({ initialType = "helpdesk", onChoose, source = ticketSource }: GroupPickerPopupProps) {
+  const [type, setType] = useState<TicketType>(initialType);
+
+  return (
+    <PickerPopup
+      title="Team or project of the new ticket"
+      navigation={
+        <NavigationGroup label="Create in" variant="picker">
+          {GROUP_TYPES.map((ticketType) => (
+            <NavigationButton
+              key={ticketType}
+              icon={GROUP_NAVIGATION[ticketType].icon}
+              label={GROUP_LABELS[ticketType]}
+              isCurrent={type === ticketType}
+              onClick={() => setType(ticketType)}
+            />
+          ))}
+        </NavigationGroup>
+      }
+    >
+      <GroupChoice key={type} type={type} source={source} onChoose={onChoose} />
+    </PickerPopup>
   );
 }

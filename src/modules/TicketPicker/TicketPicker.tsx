@@ -1,26 +1,18 @@
 "use client";
 
-import {
-  FolderIcon,
-  HeadsetIcon,
-  HistoryIcon,
-  KeyboardIcon,
-  StarIcon,
-  UserCheckIcon,
-} from "lucide-react";
+import { HistoryIcon, KeyboardIcon, StarIcon, UserCheckIcon } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
-import { Button } from "@/components/Button";
-import { Icon, type IconComponent } from "@/components/Icon/Icon";
-import { Tabs } from "@/components/Tabs";
+import { type IconComponent } from "@/components/Icon/Icon";
+import { NavigationButton, NavigationGroup } from "@/components/Navigation/Navigation";
 import type { Ticket } from "@/modules/Timesheet/entries";
 import { ticketSource, type TicketSource } from "./api";
-import { FavoriteButton } from "./FavoriteButton";
-import { GroupPanel } from "./GroupPanel";
+import { GROUP_NAVIGATION, GroupPanel } from "./GroupPanel";
 import { NumberPanel } from "./NumberPanel";
+import { PickerPopup } from "./PickerPopup";
 import { TicketListPanel } from "./TicketListPanel";
+import { TicketOption } from "./TicketOption";
 import { getRowKey, type TicketRow } from "./tickets";
 import { useLoad } from "./useLoad";
-import styles from "./TicketPicker.module.css";
 
 type View = "favorites" | "recently-booked" | "recently-worked" | "helpdesk" | "projects" | "number";
 
@@ -36,8 +28,8 @@ const NAVIGATION: { group: string; entries: { view: View; label: string; icon: I
   {
     group: "Search",
     entries: [
-      { view: "helpdesk", label: "Helpdesk", icon: HeadsetIcon },
-      { view: "projects", label: "Projects", icon: FolderIcon },
+      { view: "helpdesk", ...GROUP_NAVIGATION.helpdesk },
+      { view: "projects", ...GROUP_NAVIGATION.project },
     ],
   },
   { group: "Direct", entries: [{ view: "number", label: "Enter number", icon: KeyboardIcon }] },
@@ -57,20 +49,15 @@ function readStoredView(): View {
   return VIEWS.includes(stored as View) ? (stored as View) : "favorites";
 }
 
-// The first input of the shown panel; also the initial focus of the dialog.
-export function findPickerFocus(container: HTMLElement | null): HTMLElement | null {
-  return container?.querySelector<HTMLElement>("[role='tabpanel'] [data-autofocus]") ?? null;
-}
-
-export type TicketPickerProps = {
+export type TicketPickerPopupProps = {
   ticket: Ticket | null;
+  // Null for "Remove ticket"; the caller closes the dialog.
   onSelect: (ticket: Ticket | null) => void;
   source?: TicketSource;
 };
 
-// Navigation on the left, the content of the chosen entry on the right.
-export function TicketPicker({ ticket, onSelect, source = ticketSource }: TicketPickerProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
+// The Ticket Picker as the popup of a Dialog: where to look on the left, the chosen list on the right.
+export function TicketPickerPopup({ ticket, onSelect, source = ticketSource }: TicketPickerPopupProps) {
   const [view, setView] = useState<View>(readStoredView);
   const [error, setError] = useState("");
   const [isStoring, setIsStoring] = useState(false);
@@ -88,12 +75,11 @@ export function TicketPicker({ ticket, onSelect, source = ticketSource }: Ticket
     [...favorites.data, ...[...favoriteChanges.values()].map((change) => change.row)].filter(
       (row, index, rows) => rows.findIndex((other) => getRowKey(other) === getRowKey(row)) === index,
     );
+  const currentKey = ticket ? getRowKey(ticket) : null;
 
   function changeView(nextView: View) {
     setView(nextView);
     window.localStorage.setItem(VIEW_STORAGE_KEY, nextView);
-    // The new panel mounts first, then its input gets the focus.
-    requestAnimationFrame(() => findPickerFocus(containerRef.current)?.focus());
   }
 
   function handleKeyDownCapture(event: KeyboardEvent<HTMLDivElement>) {
@@ -145,11 +131,13 @@ export function TicketPicker({ ticket, onSelect, source = ticketSource }: Ticket
     setError("");
 
     try {
-      const ticket = stored
+      const storedTicket = stored
         ? await source.setFavorite(stored.id, favorite).then(() => stored)
         : await source.store(row.type, row.odooId, true);
 
-      setFavoriteChanges((current) => new Map(current).set(key, { row: { ...row, ticket }, isFavorite: favorite }));
+      setFavoriteChanges((current) =>
+        new Map(current).set(key, { row: { ...row, ticket: storedTicket }, isFavorite: favorite }),
+      );
     } catch (favoriteError) {
       setError(favoriteError instanceof Error ? favoriteError.message : "The favorite could not be saved.");
     } finally {
@@ -162,92 +150,87 @@ export function TicketPicker({ ticket, onSelect, source = ticketSource }: Ticket
     }
   }
 
-  function renderFavorite(row: TicketRow) {
+  function renderOption(row: TicketRow): ReactNode {
     return (
-      <FavoriteButton
+      <TicketOption
         row={row}
-        isFavorite={isFavorite(row)}
-        isPending={pendingFavorites.has(getRowKey(row))}
-        onToggle={(toggled) => void toggleFavorite(toggled)}
+        onPick={(picked) => void pick(picked)}
+        isCurrent={getRowKey(row) === currentKey}
+        favorite={{
+          isFavorite: isFavorite(row),
+          isPending: pendingFavorites.has(getRowKey(row)),
+          onToggle: () => void toggleFavorite(row),
+        }}
       />
     );
   }
 
+  let content;
+
+  switch (view) {
+    case "favorites":
+      content = (
+        <TicketListPanel
+          title="Favorites"
+          rows={favoriteRows}
+          error={favorites.error}
+          emptyText="No favorites yet. Add them with the star."
+          noMatchText="No favorite matches."
+          renderOption={renderOption}
+        />
+      );
+      break;
+    case "recently-booked":
+      content = <RecentlyBooked source={source} renderOption={renderOption} />;
+      break;
+    case "recently-worked":
+      content = <RecentlyWorked source={source} renderOption={renderOption} />;
+      break;
+    case "helpdesk":
+    case "projects":
+      // Keyed, so switching between the two starts with the group choice again.
+      content = (
+        <GroupPanel key={view} type={view === "helpdesk" ? "helpdesk" : "project"} source={source} renderOption={renderOption} />
+      );
+      break;
+    case "number":
+      content = <NumberPanel source={source} renderOption={renderOption} />;
+      break;
+  }
+
   return (
-    <div ref={containerRef} className={styles["ticket-picker"]} onKeyDownCapture={handleKeyDownCapture}>
-      <Tabs
-        orientation="vertical"
-        value={view}
-        onValueChange={(value) => changeView(value as View)}
-        className={styles["ticket-picker__tabs"]}
-      >
-        <div className={styles["ticket-picker__navigation"]}>
-          <Tabs.List aria-label="Find a ticket">
-            {NAVIGATION.map(({ group, entries }) => (
-              <div key={group} role="presentation">
-                <div className={styles["ticket-picker__navigation-group"]} aria-hidden="true">
-                  {group}
-                </div>
-                {entries.map(({ view: entryView, label, icon }) => (
-                  <Tabs.Tab key={entryView} value={entryView} className={styles["ticket-picker__tab"]}>
-                    <Icon icon={icon} />
-                    {label}
-                    {entryView === "favorites" && favoriteRows && (
-                      <span className={styles["ticket-picker__count"]}>{favoriteRows.filter(isFavorite).length}</span>
-                    )}
-                  </Tabs.Tab>
-                ))}
-              </div>
-            ))}
-          </Tabs.List>
-          {ticket && (
-            <Button type="button" className={styles["ticket-picker__remove"]} onClick={() => onSelect(null)}>
-              Remove ticket
-            </Button>
-          )}
-        </div>
-        <Tabs.Panel value="favorites">
-          <TicketListPanel
-            title="Favorites"
-            hint="Add favorites with the star in any ticket list."
-            rows={favoriteRows}
-            error={favorites.error}
-            emptyText="No favorites yet. Add one with the star in any ticket list."
-            onPick={pick}
-            renderAction={renderFavorite}
-          />
-        </Tabs.Panel>
-        <Tabs.Panel value="recently-booked">
-          <RecentlyBooked source={source} onPick={pick} renderAction={renderFavorite} />
-        </Tabs.Panel>
-        <Tabs.Panel value="recently-worked">
-          <RecentlyWorked source={source} onPick={pick} renderAction={renderFavorite} />
-        </Tabs.Panel>
-        <Tabs.Panel value="helpdesk">
-          <GroupPanel type="helpdesk" source={source} onPick={pick} renderAction={renderFavorite} />
-        </Tabs.Panel>
-        <Tabs.Panel value="projects">
-          <GroupPanel type="project" source={source} onPick={pick} renderAction={renderFavorite} />
-        </Tabs.Panel>
-        <Tabs.Panel value="number">
-          <NumberPanel source={source} onPick={pick} renderAction={renderFavorite} />
-        </Tabs.Panel>
-      </Tabs>
-      {/* Announced by screen readers when a ticket is being taken over or fails. */}
-      <p className={styles["ticket-picker__status"]} aria-live="polite">
-        {isStoring ? "Taking over the ticket…" : error}
-      </p>
-    </div>
+    <PickerPopup
+      title="Ticket"
+      error={error}
+      isStoring={isStoring}
+      onRemove={ticket ? () => onSelect(null) : undefined}
+      onKeyDownCapture={handleKeyDownCapture}
+      navigation={NAVIGATION.map(({ group, entries }) => (
+        <NavigationGroup key={group} label={group} variant="picker">
+          {entries.map((entry) => (
+            <NavigationButton
+              key={entry.view}
+              icon={entry.icon}
+              label={entry.label}
+              isCurrent={view === entry.view}
+              count={entry.view === "favorites" && favoriteRows ? favoriteRows.filter(isFavorite).length : undefined}
+              onClick={() => changeView(entry.view)}
+            />
+          ))}
+        </NavigationGroup>
+      ))}
+    >
+      {content}
+    </PickerPopup>
   );
 }
 
-type ListPanelProps = {
+type ListViewProps = {
   source: TicketSource;
-  onPick: (row: TicketRow) => void;
-  renderAction: (row: TicketRow) => ReactNode;
+  renderOption: (row: TicketRow) => ReactNode;
 };
 
-function RecentlyBooked({ source, onPick, renderAction }: ListPanelProps) {
+function RecentlyBooked({ source, renderOption }: ListViewProps) {
   const rows = useLoad("recently-booked", () => source.getRecentlyBooked());
 
   return (
@@ -255,25 +238,24 @@ function RecentlyBooked({ source, onPick, renderAction }: ListPanelProps) {
       title="Recently booked"
       rows={rows.data}
       error={rows.error}
-      emptyText="No booked tickets yet."
-      onPick={onPick}
-      renderAction={renderAction}
+      emptyText="Nothing booked yet."
+      noMatchText="No booked ticket matches."
+      renderOption={renderOption}
     />
   );
 }
 
-function RecentlyWorked({ source, onPick, renderAction }: ListPanelProps) {
+function RecentlyWorked({ source, renderOption }: ListViewProps) {
   const rows = useLoad("recently-worked", () => source.getRecentlyWorked());
 
   return (
     <TicketListPanel
-      title="Recently worked"
-      hint="Open tickets and tasks assigned to you, latest change first."
+      title="Assigned to you"
       rows={rows.data}
       error={rows.error}
-      emptyText="No open tickets or tasks are assigned to you."
-      onPick={onPick}
-      renderAction={renderAction}
+      emptyText="No open ticket assigned to you."
+      noMatchText="No open ticket assigned to you matches."
+      renderOption={renderOption}
     />
   );
 }

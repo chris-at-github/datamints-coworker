@@ -12,6 +12,9 @@ const TYPES = {
   project: { icon: FolderIcon, abbreviation: "PR", name: "Project task" },
 } as const;
 
+// Short type before a ticket number, e.g. "HD 5218".
+export const ticketTypeAbbreviation = (type: TicketType) => TYPES[type].abbreviation;
+
 export type TicketBadgeProps = Omit<ComponentProps<"span">, "children"> & {
   type: TicketType;
 };

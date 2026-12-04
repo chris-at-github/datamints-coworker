@@ -1,6 +1,6 @@
 import { Live } from "@/components/Live/Live";
 import type { TicketAccess } from "./access";
-import { AccessTime } from "./AccessTime";
+import { Time } from "@/components/Time/Time";
 import { isLive } from "./access-groups";
 
 // The activity line of a release in the overview, e.g. "Last call 4 min ago · granted 2 h ago".
@@ -10,11 +10,11 @@ export function AccessActivity({ access }: { access: TicketAccess }) {
 
     return (
       <>
-        Requested <AccessTime isoString={access.requestedAt} format="relative" />
+        Requested <Time isoString={access.requestedAt} format="relative" />
         {hasLaterCall && (
           <>
             {" "}
-            · last call <AccessTime isoString={access.lastActivityAt!} format="relative" />
+            · last call <Time isoString={access.lastActivityAt!} format="relative" />
           </>
         )}
       </>
@@ -27,7 +27,7 @@ export function AccessActivity({ access }: { access: TicketAccess }) {
         {isLive(access.lastActivityAt) && <Live />}
         {access.lastActivityAt ? (
           <>
-            Last call <AccessTime isoString={access.lastActivityAt} format="relative" />
+            Last call <Time isoString={access.lastActivityAt} format="relative" />
           </>
         ) : (
           "No calls yet"
@@ -35,7 +35,7 @@ export function AccessActivity({ access }: { access: TicketAccess }) {
         {access.grantedAt && (
           <>
             {" "}
-            · granted <AccessTime isoString={access.grantedAt} format="relative" />
+            · granted <Time isoString={access.grantedAt} format="relative" />
           </>
         )}
       </>
@@ -47,14 +47,14 @@ export function AccessActivity({ access }: { access: TicketAccess }) {
 
   return (
     <>
-      {access.grantedAt ? "Revoked" : "Rejected"} <AccessTime isoString={closedAt} format="relative" /> ·{" "}
+      {access.grantedAt ? "Revoked" : "Rejected"} <Time isoString={closedAt} format="relative" /> ·{" "}
       {access.grantedAt ? (
         <>
-          granted <AccessTime isoString={access.grantedAt} format="day" />
+          granted <Time isoString={access.grantedAt} format="day" />
         </>
       ) : (
         <>
-          requested <AccessTime isoString={access.requestedAt} format="day" />
+          requested <Time isoString={access.requestedAt} format="day" />
         </>
       )}
     </>

@@ -130,6 +130,8 @@ model Requirement {
   // True if a transfer of this requirement created the ticket; only such a
   // ticket can be released with the transfer.
   createdTicket       Boolean      @default(false)
+  // Time of the last successful transfer; null before the first one and after unlinking.
+  transferredAt       DateTime?
   createdAt           DateTime     @default(now())
   updatedAt           DateTime     @updatedAt
   // Null while the requirement is not archived; archived ones leave the list.

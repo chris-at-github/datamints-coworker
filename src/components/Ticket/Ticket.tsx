@@ -30,6 +30,8 @@ export type TicketProps = {
   size?: TicketSize;
   // Finished entry: the title is not highlighted.
   isMuted?: boolean;
+  // Spans instead of divs, so the cell may sit inside a button, e.g. an option of the Ticket Picker.
+  isInline?: boolean;
   className?: string;
 };
 
@@ -46,12 +48,14 @@ export function Ticket({
   meta,
   size,
   isMuted,
+  isInline,
   className,
 }: TicketProps) {
+  const Box = isInline ? "span" : "div";
   const hasContext = Boolean(number) || Boolean(project);
 
   return (
-    <div
+    <Box
       className={mergeClassName(
         styles.ticket,
         size ? styles[`ticket--${size}`] : undefined,
@@ -64,7 +68,7 @@ export function Ticket({
           <TicketBadge type={type} />
         </span>
       )}
-      <div className={styles.ticket__line}>
+      <Box className={styles.ticket__line}>
         {type && badgePlacement === "line" && <TicketCellBadge type={type} />}
         {href ? (
           <Link className={styles.ticket__title} href={href} lang={titleLang}>
@@ -75,24 +79,24 @@ export function Ticket({
             {title}
           </TitleTag>
         )}
-      </div>
+      </Box>
       {hasContext && (
-        <div className={styles.ticket__context}>
+        <Box className={styles.ticket__context}>
           {number}
           {project && <span className={styles.ticket__project}>{project}</span>}
-        </div>
+        </Box>
       )}
-      {activity && <div className={styles.ticket__activity}>{activity}</div>}
+      {activity && <Box className={styles.ticket__activity}>{activity}</Box>}
       {meta && meta.length > 0 && (
-        <div className={styles.ticket__meta}>
+        <Box className={styles.ticket__meta}>
           {meta.map((item, index) => (
             <span key={index} className={styles["ticket__meta-item"]}>
               {item}
             </span>
           ))}
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }
 

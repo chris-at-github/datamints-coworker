@@ -98,6 +98,11 @@
     background: var(--theme-ruler-subtle);
   }
 
+  /* Without a number, e.g. the customer of a project in the Ticket Picker: no separator. */
+  .ticket__project:first-child::before {
+    content: none;
+  }
+
   .ticket__meta {
     display: flex;
     flex-wrap: wrap;

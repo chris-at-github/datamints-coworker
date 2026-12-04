@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: PageProps<"/ticket-forge/[id]
 }
 
 // A static segment like "new" or "archive" wins over [id].
-// ?prepare=1 comes from the create form with "Prepare with AI" checked.
+// ?prepare=1 comes from the create dialog with "Prepare with AI" checked.
 export default async function RequirementPage({ params, searchParams }: PageProps<"/ticket-forge/[id]">) {
   // Renders on every request, so the requirement is current.
   await connection();

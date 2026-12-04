@@ -1,0 +1,61 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /* Choices of the Ticket Picker: a button with the ticket, then small icon buttons. */
+  .option-list {
+    display: grid;
+    gap: var(--spacing-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .option {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-4);
+    padding-right: var(--spacing-8);
+    border: 2px solid transparent;
+    border-radius: var(--border-radius-default);
+    background: var(--theme-surface);
+    transition: border-color 0.12s;
+  }
+
+  .option:hover,
+  .option:has(.option__button:focus-visible) {
+    border-color: var(--theme-neutral);
+  }
+
+  /* The current ticket: only a darker border, no primary (the focus starts in the search). */
+  .option--current,
+  .option--current:hover {
+    border-color: var(--theme-border);
+  }
+
+  .option__button {
+    flex: 1;
+    min-width: 0;
+    padding: calc(var(--spacing-8) - 2px) calc(var(--spacing-12) - 2px);
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: var(--font-size-small);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .option__button:focus-visible {
+    outline: none;
+  }
+
+  .option__state {
+    color: var(--theme-text-muted);
+    font-size: var(--font-size-xsmall);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .option {
+      transition: none;
+    }
+  }
+}

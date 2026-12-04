@@ -7,3 +7,5 @@ export const fieldLabelButtonClassName = styles["field__button"];
 export const fieldLabelTagClassName = styles["field__tag"];
 // A CheckboxField below the control, e.g. "Show original".
 export const fieldToggleClassName = styles["field__toggle"];
+// A short hint inside the label, e.g. "optional".
+export const fieldLabelHintClassName = styles["field__hint"];

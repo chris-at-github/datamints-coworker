@@ -15,7 +15,7 @@ import type { TicketType } from "@/modules/Timesheet/entries";
 const REQUIREMENT_QUERY = {
   omit: { targetGroupId: true, ticketId: true, odooDescriptionHash: true, odooInternalHash: true },
   include: {
-    targetGroup: { select: { id: true, type: true, odooId: true, name: true } },
+    targetGroup: { select: { id: true, type: true, odooId: true, name: true, customer: true } },
     // One active release is enough to tell that the ticket is released.
     ticket: { select: { ...TICKET_SELECT, accesses: { where: { status: "active" }, select: { id: true }, take: 1 } } },
   },
@@ -34,6 +34,7 @@ function toRequirement({
   createdAt,
   updatedAt,
   archivedAt,
+  transferredAt,
   ...values
 }: RequirementRow): Requirement {
   return {
@@ -47,6 +48,7 @@ function toRequirement({
     transferred: transferredValues ? (JSON.parse(transferredValues) as TransferredValues) : null,
     createdAt: createdAt.toISOString(),
     updatedAt: updatedAt.toISOString(),
+    transferredAt: transferredAt?.toISOString() ?? null,
     archived: archivedAt !== null,
   };
 }
@@ -81,7 +83,7 @@ export async function findRequirement(id: string): Promise<Requirement | null> {
   return row && toRequirement(row);
 }
 
-// Latest change first; archived ones are listed on their own page.
+// Latest change first; the archived ones or all others.
 export async function findRequirements(archived: boolean): Promise<Requirement[]> {
   const rows = await prisma.requirement.findMany({
     where: { archivedAt: archived ? { not: null } : null },
@@ -188,6 +190,7 @@ export async function saveTransfer(id: string, { transferred, ...values }: Trans
     ...values,
     targetGroupId: null,
     status: "transferred",
+    transferredAt: new Date(),
     transferredValues: JSON.stringify(transferred),
     transferError: "",
   });
@@ -210,6 +213,7 @@ export async function unlinkTicket(id: string): Promise<Requirement> {
     odooDescriptionHash: "",
     odooInternalHash: "",
     transferredValues: "",
+    transferredAt: null,
     transferError: "",
     status: current.aiFeedback || current.previousValues ? "prepared" : "draft",
   });

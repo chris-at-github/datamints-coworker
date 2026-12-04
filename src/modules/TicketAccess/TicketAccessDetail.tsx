@@ -33,7 +33,7 @@ import { isLive } from "./access-groups";
 import { AccessDetailHeader } from "./AccessDetailHeader";
 import { AccessOdooStage } from "./AccessOdooStage";
 import { AccessTicketCell } from "./AccessTicketCell";
-import { AccessTime } from "./AccessTime";
+import { Time } from "@/components/Time/Time";
 import { MessageDraftPanel } from "./MessageDraftPanel";
 
 export type TicketAccessDetailProps = {
@@ -127,7 +127,7 @@ function AccessLog({ log, recordUrlTemplates }: Pick<TicketAccessDetailProps, "l
               {log.map((entry) => (
                 <tr key={entry.id}>
                   <DataTableCell label="Time" isNowrap>
-                    <AccessTime isoString={entry.createdAt} format="day" />
+                    <Time isoString={entry.createdAt} format="day" />
                   </DataTableCell>
                   <DataTableCell label="Tool">
                     <ToolName tool={entry.tool} />
@@ -178,14 +178,14 @@ export function TicketAccessDetail({ access, log, draft, ticketUrlTemplates, isA
         )}
         {access.status === "revoked" && access.revokedAt && (
           <MetaListItem term={closedLabel}>
-            <AccessTime isoString={access.revokedAt} format="day" />
+            <Time isoString={access.revokedAt} format="day" />
           </MetaListItem>
         )}
         <MetaListItem term="Last communication">
           {access.lastActivityAt ? (
             <>
               {access.status === "active" && isLive(access.lastActivityAt) && <Live />}
-              <AccessTime isoString={access.lastActivityAt} format="day" />
+              <Time isoString={access.lastActivityAt} format="day" />
             </>
           ) : (
             "–"

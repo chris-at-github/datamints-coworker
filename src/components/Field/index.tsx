@@ -20,7 +20,12 @@ export type {
 } from "./Field";
 export type { FieldSetProps } from "./FieldLayout";
 export type { SelectProps } from "./Select";
-export { fieldLabelButtonClassName, fieldLabelTagClassName, fieldToggleClassName } from "./field-class-names";
+export {
+  fieldLabelButtonClassName,
+  fieldLabelHintClassName,
+  fieldLabelTagClassName,
+  fieldToggleClassName,
+} from "./field-class-names";
 
 // No "use client": server components cannot access properties of a client
 // reference, so the parts are attached to a server-safe wrapper instead.

@@ -72,8 +72,3 @@
   border-radius: 0;
   background: transparent;
 }
-
-/* Wide enough for the navigation and the lists of the ticket picker. */
-.ticket-field__popup {
-  width: min(820px, 100% - 2 * var(--page-spacing-x));
-}

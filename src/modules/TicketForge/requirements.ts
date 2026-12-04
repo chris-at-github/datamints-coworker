@@ -12,7 +12,8 @@ export const SOURCE_LABELS: Record<RequirementSource, string> = {
 };
 
 // A helpdesk team or project in which a new ticket is created.
-export type RequirementTargetGroup = { id: string; type: TicketType; odooId: number; name: string };
+// customer: of a project; empty for helpdesk teams.
+export type RequirementTargetGroup = { id: string; type: TicketType; odooId: number; name: string; customer: string };
 
 // What the last transfer wrote, to show changes that are not transferred yet.
 export type TransferredValues = {
@@ -51,6 +52,8 @@ export type Requirement = {
   // ISO strings, so the values pass from server components to client components unchanged.
   createdAt: string;
   updatedAt: string;
+  // Last successful transfer; null before the first one and after unlinking.
+  transferredAt: string | null;
   archived: boolean;
 };
 
@@ -58,6 +61,21 @@ export type Requirement = {
 export type RequirementChanges = Partial<Pick<Requirement, "title" | "description" | "internalDescription" | "archived">>;
 
 export const UNTITLED = "Untitled requirement";
+
+// Top-level list items below "## Offene Fragen" in the description (heading of prompts/ticket-forge.md),
+// up to the next heading.
+export function countOpenQuestions(description: string): number {
+  const [, section] = description.split(/^## Offene Fragen[ \t]*$/m);
+
+  if (section === undefined) {
+    return 0;
+  }
+
+  return section
+    .split(/^#{1,6} /m)[0]
+    .split("\n")
+    .filter((line) => /^[-*] /.test(line)).length;
+}
 
 export const STATUS_LABELS: Record<RequirementStatus, string> = {
   draft: "Draft",

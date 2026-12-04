@@ -1,11 +1,12 @@
 "use client";
 
+import { UploadIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
-import { ToggleGroup } from "@/components/ToggleGroup";
+import { Field } from "@/components/Field";
+import { Segmented } from "@/components/Segmented/Segmented";
 import type { FieldDecision, TransferField } from "./api";
-import styles from "./RequirementOdooPanel.module.css";
 
 const FIELD_LABELS: Record<TransferField, string> = {
   description: "Description",
@@ -20,7 +21,10 @@ const DECISION_HINTS: Record<FieldDecision, string> = {
   skip: "The field stays as it is in Odoo.",
 };
 
-const DECISIONS = Object.keys(DECISION_LABELS) as FieldDecision[];
+const DECISION_OPTIONS = (Object.keys(DECISION_LABELS) as FieldDecision[]).map((value) => ({
+  value,
+  label: DECISION_LABELS[value],
+}));
 
 export type Decisions = Partial<Record<TransferField, FieldDecision>>;
 
@@ -33,13 +37,15 @@ export type RequirementDecisionDialogProps = {
   // The fields with content in Odoo that was not transferred from here; the
   // dialog is open while there are any.
   fields: TransferField[];
+  // E.g. "HD 5212".
+  ticketName: string;
   onCancel: () => void;
   onConfirm: (decisions: Decisions) => void;
 };
 
 // Only shown when a transfer would overwrite content in Odoo: one decision per
 // field, "Replace" preselected.
-export function RequirementDecisionDialog({ fields, onCancel, onConfirm }: RequirementDecisionDialogProps) {
+export function RequirementDecisionDialog({ fields, ticketName, onCancel, onConfirm }: RequirementDecisionDialogProps) {
   const [decisions, setDecisions] = useState<Record<TransferField, FieldDecision>>({
     description: "replace",
     internalDescription: "replace",
@@ -47,43 +53,31 @@ export function RequirementDecisionDialog({ fields, onCancel, onConfirm }: Requi
 
   return (
     <Dialog open={fields.length > 0} onOpenChange={(open) => !open && onCancel()}>
-      <Dialog.Popup className={styles["decision-dialog"]}>
-        <Dialog.Title>Content in Odoo</Dialog.Title>
-        <p className={styles["decision-dialog__hint"]}>
-          These fields have content in Odoo that was not transferred from here. What should happen with it?
-        </p>
-        <div className={styles["decision-dialog__fields"]}>
+      <Dialog.Popup size="small">
+        <Dialog.Header>
+          <Dialog.Title>Content in Odoo</Dialog.Title>
+          <Dialog.Subtitle>These fields in {ticketName} have content that was not transferred from here.</Dialog.Subtitle>
+          <Dialog.Close />
+        </Dialog.Header>
+        <Dialog.Body isSingle>
           {fields.map((field) => (
-            <div key={field} className={styles["decision-dialog__field"]}>
-              <h3 id={`decision-${field}`} className={styles["decision-dialog__name"]}>
-                {FIELD_LABELS[field]}
-              </h3>
-              {/* Pressing the chosen option again would clear it, so an empty value is ignored. */}
-              <ToggleGroup
-                aria-labelledby={`decision-${field}`}
-                aria-describedby={`decision-${field}-hint`}
-                className={styles["decision-dialog__options"]}
-                value={[decisions[field]]}
-                onValueChange={(value) =>
-                  value[0] && setDecisions((current) => ({ ...current, [field]: value[0] as FieldDecision }))
-                }
-              >
-                {DECISIONS.map((decision) => (
-                  <ToggleGroup.Item key={decision} value={decision}>
-                    {DECISION_LABELS[decision]}
-                  </ToggleGroup.Item>
-                ))}
-              </ToggleGroup>
-              <p id={`decision-${field}-hint`} className={styles["decision-dialog__hint"]}>
-                {DECISION_HINTS[decisions[field]]}
-              </p>
-            </div>
+            <Field.Set key={field} legend={FIELD_LABELS[field]}>
+              <Segmented
+                aria-label={FIELD_LABELS[field]}
+                options={DECISION_OPTIONS}
+                value={decisions[field]}
+                onValueChange={(value) => setDecisions((current) => ({ ...current, [field]: value }))}
+              />
+              <Field.SetHint aria-live="polite">{DECISION_HINTS[decisions[field]]}</Field.SetHint>
+            </Field.Set>
           ))}
-        </div>
-        <div className={styles["decision-dialog__actions"]}>
+        </Dialog.Body>
+        <Dialog.Footer>
           <Dialog.Close>Cancel</Dialog.Close>
-          <Button onClick={() => onConfirm(pickDecisions(fields, decisions))}>Transfer</Button>
-        </div>
+          <Button variant="primary" icon={UploadIcon} onClick={() => onConfirm(pickDecisions(fields, decisions))}>
+            Transfer
+          </Button>
+        </Dialog.Footer>
       </Dialog.Popup>
     </Dialog>
   );

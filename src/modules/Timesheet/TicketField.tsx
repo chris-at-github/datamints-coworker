@@ -1,11 +1,11 @@
 "use client";
 
 import { ExternalLinkIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
 import { mergeClassName } from "@/lib/class-names";
-import { findPickerFocus, TicketPicker } from "@/modules/TicketPicker/TicketPicker";
+import { TicketPickerPopup } from "@/modules/TicketPicker/TicketPicker";
 import { TicketSummary } from "@/modules/TicketPicker/TicketSummary";
 import type { Ticket, TicketType } from "./entries";
 import { useTicketUrl } from "./TicketLinks";
@@ -27,7 +27,6 @@ export type TicketFieldProps = {
 // Shows the ticket and opens the ticket picker in a dialog; the icon next to it
 // opens the ticket in Odoo.
 export function TicketField({ ticket, onSave, label, variant }: TicketFieldProps) {
-  const popupRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const url = useTicketUrl(ticket);
 
@@ -54,16 +53,7 @@ export function TicketField({ ticket, onSave, label, variant }: TicketFieldProps
             <span className={styles["ticket-field__text"]}>{number}</span>
           )}
         </Dialog.Trigger>
-        {/* The focus starts in the first input of the shown panel. */}
-        <Dialog.Popup
-          ref={popupRef}
-          className={styles["ticket-field__popup"]}
-          initialFocus={() => findPickerFocus(popupRef.current) ?? true}
-        >
-          <Dialog.Title>Ticket</Dialog.Title>
-          {/* Mounted only while open, so every opening starts fresh. */}
-          {open && <TicketPicker ticket={ticket} onSelect={handleSelect} />}
-        </Dialog.Popup>
+        <TicketPickerPopup ticket={ticket} onSelect={handleSelect} />
       </Dialog>
       {url && (
         <Button.IconLink
