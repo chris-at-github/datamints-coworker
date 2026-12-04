@@ -12,7 +12,7 @@ import {
 import { AccessTicket } from "./AccessTicket";
 import { MessageDraftPanel } from "./MessageDraftPanel";
 import styles from "./TicketAccess.module.css";
-import { TicketAccessActions } from "./TicketAccessActions";
+import { AccessDetailActions } from "./AccessDetailActions";
 
 export type TicketAccessDetailProps = {
   access: TicketAccess;
@@ -97,7 +97,7 @@ export function TicketAccessDetail({ access, log, draft, recordUrlTemplates }: T
           <dt>Last communication</dt>
           <dd>{access.lastActivityAt ? formatDateTime(access.lastActivityAt) : "–"}</dd>
         </dl>
-        <TicketAccessActions access={access} />
+        <AccessDetailActions access={access} />
       </section>
       {draft && access.status === "active" && (
         <section className={styles["ticket-access__section"]}>

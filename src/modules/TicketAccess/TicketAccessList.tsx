@@ -1,72 +1,105 @@
-import { formatDateTime } from "@/lib/date";
-import { ACCESS_STATUS_LABELS, type TicketAccess } from "./access";
-import { AccessTicket } from "./AccessTicket";
+import { BanIcon, InboxIcon, KeyRoundIcon } from "lucide-react";
+import { CardList, CardListItem } from "@/components/CardList/CardList";
+import { Collapsible } from "@/components/Collapsible/Collapsible";
+import { EmptyState } from "@/components/EmptyState/EmptyState";
+import { InlineBar } from "@/components/InlineBar/InlineBar";
+import { ListSection, ListSectionPanel } from "@/components/ListSection/ListSection";
+import { formatDayDateTime } from "@/lib/date";
+import { readTicketUrlTemplates } from "@/lib/odoo";
+import type { TicketAccess } from "./access";
+import { AccessActivity } from "./AccessActivity";
+import { groupAccesses, IDLE_HOURS, lastActivity, nestAccesses } from "./access-groups";
+import { AccessListRow } from "./AccessListRow";
+import { AccessTicketCell } from "./AccessTicketCell";
 import { NotificationPermission } from "./NotificationPermission";
-import styles from "./TicketAccess.module.css";
-import { TicketAccessActions } from "./TicketAccessActions";
 
 export type TicketAccessListProps = {
-  // Pending first, then active, then revoked; each group latest first.
   accesses: TicketAccess[];
 };
 
-const formatOptional = (isoString: string | null) => (isoString ? formatDateTime(isoString) : "–");
+// Cards of releases; a parent release and its subtasks share one card.
+function AccessCards({ accesses }: { accesses: TicketAccess[] }) {
+  const templates = readTicketUrlTemplates();
 
-// Start of Ticket Access: all requests and releases with their actions.
-export function TicketAccessList({ accesses }: TicketAccessListProps) {
   return (
-    <section className={styles["ticket-access__section"]}>
-      <NotificationPermission />
-      {accesses.length === 0 ? (
-        <p className={styles["ticket-access__empty"]}>
-          No releases yet. Claude Code requests one with the tool ticket_access_request, e.g. when it finds a ticket
-          number in a commit; it shows up here as pending.
-        </p>
-      ) : (
-        <AccessTable accesses={accesses} />
-      )}
-    </section>
+    <CardList>
+      {nestAccesses(accesses).map((group) => (
+        <CardListItem key={group[0].id}>
+          {group.map((access, index) => {
+            const isChild = index > 0;
+
+            return (
+              <AccessListRow
+                key={access.id}
+                access={access}
+                isChild={isChild}
+                main={
+                  <AccessTicketCell
+                    access={access}
+                    templates={templates}
+                    size={isChild ? "small" : "default"}
+                    href={`/ticket-access/${access.id}`}
+                    activity={<AccessActivity access={access} />}
+                    isMuted={access.status === "revoked"}
+                  />
+                }
+              />
+            );
+          })}
+        </CardListItem>
+      ))}
+    </CardList>
   );
 }
 
-function AccessTable({ accesses }: TicketAccessListProps) {
+// Start of Ticket Access: what needs the user, the active releases and the revoked ones.
+export function TicketAccessList({ accesses }: TicketAccessListProps) {
+  const { needs, recent, idle, revoked } = groupAccesses(accesses);
+  const idleSince = idle.length > 0 ? formatDayDateTime(lastActivity(idle[idle.length - 1])) : "";
+
   return (
-    <table className={styles["ticket-access__table"]}>
-      <thead>
-        <tr>
-          <th scope="col" className={styles["ticket-access__fill"]}>
-            Ticket
-          </th>
-          <th scope="col">Status</th>
-          <th scope="col">Granted</th>
-          <th scope="col">Last communication</th>
-          <th scope="col">
-            <span className="visually-hidden">Actions</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {accesses.map((access) => (
-          <tr key={access.id}>
-            <td className={styles["ticket-access__fill"]}>
-              <AccessTicket access={access} linkToDetail />
-            </td>
-            <td>
-              <span className={styles["ticket-access__status"]} data-status={access.status}>
-                {ACCESS_STATUS_LABELS[access.status]}
+    <>
+      <NotificationPermission />
+      <ListSection heading="Needs you" count={needs.length} isCountPrimary={needs.length > 0}>
+        {needs.length > 0 ? (
+          <ListSectionPanel>
+            <AccessCards accesses={needs} />
+          </ListSectionPanel>
+        ) : (
+          <EmptyState icon={InboxIcon}>
+            Nothing waiting. When Claude Code finds a ticket number, for example in a commit, it asks for access with{" "}
+            <code>ticket_access_request</code> and the request appears here.
+          </EmptyState>
+        )}
+      </ListSection>
+      <ListSection heading="Active" count={recent.length}>
+        {recent.length > 0 ? (
+          <ListSectionPanel>
+            <AccessCards accesses={recent} />
+          </ListSectionPanel>
+        ) : (
+          <EmptyState icon={KeyRoundIcon}>No active releases. Granted tickets show up here.</EmptyState>
+        )}
+        {idle.length > 0 && (
+          <Collapsible summary={`No activity for more than ${IDLE_HOURS} h`} count={idle.length}>
+            <InlineBar>
+              <span>
+                {idle.length} {idle.length === 1 ? "release has" : "releases have"} not been used since {idleSince}.
               </span>
-              {access.draftedAt && access.status === "active" && (
-                <span className={styles["ticket-access__draft"]}> · Draft to check</span>
-              )}
-            </td>
-            <td className={styles["ticket-access__date"]}>{formatOptional(access.grantedAt)}</td>
-            <td className={styles["ticket-access__date"]}>{formatOptional(access.lastActivityAt)}</td>
-            <td>
-              <TicketAccessActions access={access} />
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+            </InlineBar>
+            <AccessCards accesses={idle} />
+          </Collapsible>
+        )}
+      </ListSection>
+      <ListSection isTight aria-label="Revoked and rejected">
+        {revoked.length > 0 ? (
+          <Collapsible summary="Revoked and rejected" count={revoked.length}>
+            <AccessCards accesses={revoked} />
+          </Collapsible>
+        ) : (
+          <EmptyState icon={BanIcon}>Nothing revoked yet.</EmptyState>
+        )}
+      </ListSection>
+    </>
   );
 }

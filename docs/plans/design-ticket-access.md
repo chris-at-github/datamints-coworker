@@ -56,15 +56,16 @@ Taken while planning:
 
 - [x] Plan
 - [x] Presentation: area layout with `PageHeader` instead of `AreaHeader`, time helpers
-- [ ] Presentation: overview as sections with card lists (Needs you, Active with idle collapsible,
+- [x] Presentation: overview as sections with card lists (Needs you, Active with idle collapsible,
       Revoked and rejected), ticket cell with activity line and live dot, nested subtasks, notice,
       empty states, row actions as small buttons with tooltips, errors as `Alert`;
-      remove `TicketAccess.module.css`, `AccessTicket.module.css`, `TicketAccessActions.module.css`
+      remove `TicketAccessActions.module.css`; badge tooltip in `TicketBadge`
 - [ ] Presentation: detail page with `DetailHeader`, `MetaList`, composer in a panel
       (`Composer`, `FileList` with download icon link, `RecipientList`, `Segmented`,
       `EmailPreview`, `ActionBar`), log as `DataTable` in a collapsible, send and discard dialogs
       in the new dialog layout; remove `MessageDraftPanel.module.css`,
-      `MessageAttachmentList.module.css`
+      `MessageAttachmentList.module.css`, `TicketAccess.module.css`, `AccessTicket.module.css`
+      (the detail page used them until this step)
 - [ ] Function: tabs All / Needs you / Active / Revoked with counters; page title with the count
 - [ ] Function: ambiguous number with choice cards and one Grant button
 - [ ] Function: revoke with an inline confirmation ("Revoke?", resets after 3 s)
