@@ -56,6 +56,8 @@ Taken while planning:
   cards, error).
 - `Field.SetHint` and `Field.SetError` for hints and errors inside a `Field.Set`; Base UI's
   `Field.Hint` and `Field.Error` need a `Field` root around them.
+- "Stage in Odoo" streams in through `Suspense` (fallback "…"), so the page does not wait for
+  Odoo; it reads only `stage_id` of the ticket.
 - The composer has one Reload in its toolbar already in the presentation step; the function step
   adds the note and the invalid state.
 
@@ -81,5 +83,5 @@ Taken while planning:
       the message field
 - [x] Function: log entries "Release granted" and "Release revoked"
 - [x] Function: tag "Asked again, revoked earlier"
-- [ ] New data: "Stage in Odoo" in the meta list
+- [x] New data: "Stage in Odoo" in the meta list
 - [ ] Build, check points for 375 px and 1200 px, archive the plan

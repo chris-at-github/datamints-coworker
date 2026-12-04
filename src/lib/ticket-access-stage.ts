@@ -161,6 +161,16 @@ export async function readStageChoice(ticket: Ticket): Promise<{ current: string
   return { current: state.current?.name ?? "", options: findStageOptions(state) };
 }
 
+// The name of the ticket's stage in Odoo, e.g. "In Bearbeitung"; empty without one.
+export async function readCurrentStage(ticket: Ticket): Promise<string> {
+  const [record] = await callOdoo<{ stage_id: Many2One }[]>(ODOO_MODELS[ticket.type], "read", {
+    ids: [ticket.odooId],
+    fields: ["stage_id"],
+  });
+
+  return record?.stage_id ? record.stage_id[1] : "";
+}
+
 export async function readStageOptions(ticket: Ticket): Promise<StageOption[]> {
   return findStageOptions(await readStageState(ticket));
 }

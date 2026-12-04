@@ -9,6 +9,7 @@ import {
   InfoIcon,
   SendIcon,
 } from "lucide-react";
+import { Suspense } from "react";
 import { Collapsible } from "@/components/Collapsible/Collapsible";
 import { DataTable, DataTableApp, DataTableCell, DataTableHead, Result } from "@/components/DataTable/DataTable";
 import { EmptyState } from "@/components/EmptyState/EmptyState";
@@ -30,6 +31,7 @@ import {
 } from "./access";
 import { isLive } from "./access-groups";
 import { AccessDetailHeader } from "./AccessDetailHeader";
+import { AccessOdooStage } from "./AccessOdooStage";
 import { AccessTicketCell } from "./AccessTicketCell";
 import { AccessTime } from "./AccessTime";
 import { MessageDraftPanel } from "./MessageDraftPanel";
@@ -167,6 +169,13 @@ export function TicketAccessDetail({ access, log, draft, ticketUrlTemplates, isA
         <MetaListItem term="Status">
           {access.status === "revoked" ? closedLabel : <Status state={access.status}>{ACCESS_STATUS_LABELS[access.status]}</Status>}
         </MetaListItem>
+        {access.status === "active" && access.ticket && (
+          <MetaListItem term="Stage in Odoo">
+            <Suspense fallback="…">
+              <AccessOdooStage ticket={access.ticket} />
+            </Suspense>
+          </MetaListItem>
+        )}
         {access.status === "revoked" && access.revokedAt && (
           <MetaListItem term={closedLabel}>
             <AccessTime isoString={access.revokedAt} format="day" />
