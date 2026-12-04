@@ -2,13 +2,15 @@ import { BanIcon, InboxIcon, KeyRoundIcon } from "lucide-react";
 import { CardList, CardListItem } from "@/components/CardList/CardList";
 import { Collapsible } from "@/components/Collapsible/Collapsible";
 import { EmptyState } from "@/components/EmptyState/EmptyState";
+import { Indicator } from "@/components/Indicator/Indicator";
 import { InlineBar } from "@/components/InlineBar/InlineBar";
 import { ListSection, ListSectionPanel } from "@/components/ListSection/ListSection";
+import { Tabs } from "@/components/Tabs";
 import { formatDayDateTime } from "@/lib/date";
 import { readTicketUrlTemplates } from "@/lib/odoo";
 import type { TicketAccess } from "./access";
 import { AccessActivity } from "./AccessActivity";
-import { groupAccesses, IDLE_HOURS, lastActivity, nestAccesses } from "./access-groups";
+import { groupAccesses, IDLE_HOURS, lastActivity, nestAccesses, splitIdle } from "./access-groups";
 import { AccessListRow } from "./AccessListRow";
 import { AccessTicketCell } from "./AccessTicketCell";
 import { NotificationPermission } from "./NotificationPermission";
@@ -52,54 +54,104 @@ function AccessCards({ accesses }: { accesses: TicketAccess[] }) {
   );
 }
 
-// Start of Ticket Access: what needs the user, the active releases and the revoked ones.
-export function TicketAccessList({ accesses }: TicketAccessListProps) {
-  const { needs, recent, idle, revoked } = groupAccesses(accesses);
+function NeedsSection({ needs }: { needs: TicketAccess[] }) {
+  return (
+    <ListSection heading="Needs you" count={needs.length} isCountPrimary={needs.length > 0}>
+      {needs.length > 0 ? (
+        <ListSectionPanel>
+          <AccessCards accesses={needs} />
+        </ListSectionPanel>
+      ) : (
+        <EmptyState icon={InboxIcon}>
+          Nothing waiting. When Claude Code finds a ticket number, for example in a commit, it asks for access with{" "}
+          <code>ticket_access_request</code> and the request appears here.
+        </EmptyState>
+      )}
+    </ListSection>
+  );
+}
+
+// Recent releases, then the idle ones in a collapsible.
+function ActiveSection({ accesses }: { accesses: TicketAccess[] }) {
+  const { recent, idle } = splitIdle(accesses);
   const idleSince = idle.length > 0 ? formatDayDateTime(lastActivity(idle[idle.length - 1])) : "";
+
+  return (
+    <ListSection heading="Active" count={recent.length}>
+      {recent.length > 0 ? (
+        <ListSectionPanel>
+          <AccessCards accesses={recent} />
+        </ListSectionPanel>
+      ) : (
+        <EmptyState icon={KeyRoundIcon}>No active releases. Granted tickets show up here.</EmptyState>
+      )}
+      {idle.length > 0 && (
+        <Collapsible summary={`No activity for more than ${IDLE_HOURS} h`} count={idle.length}>
+          <InlineBar>
+            <span>
+              {idle.length} {idle.length === 1 ? "release has" : "releases have"} not been used since {idleSince}.
+            </span>
+          </InlineBar>
+          <AccessCards accesses={idle} />
+        </Collapsible>
+      )}
+    </ListSection>
+  );
+}
+
+// Tight below the other sections in "All".
+function RevokedSection({ revoked, isTight }: { revoked: TicketAccess[]; isTight?: boolean }) {
+  return (
+    <ListSection isTight={isTight} aria-label="Revoked and rejected">
+      {revoked.length > 0 ? (
+        <Collapsible summary="Revoked and rejected" count={revoked.length}>
+          <AccessCards accesses={revoked} />
+        </Collapsible>
+      ) : (
+        <EmptyState icon={BanIcon}>Nothing revoked yet.</EmptyState>
+      )}
+    </ListSection>
+  );
+}
+
+// Start of Ticket Access: what needs the user, the active releases and the revoked ones,
+// filtered by tabs. The panels are rendered here on the server; the tabs only switch them.
+export function TicketAccessList({ accesses }: TicketAccessListProps) {
+  const { needs, allActive, active, revoked } = groupAccesses(accesses);
 
   return (
     <>
       <NotificationPermission />
-      <ListSection heading="Needs you" count={needs.length} isCountPrimary={needs.length > 0}>
-        {needs.length > 0 ? (
-          <ListSectionPanel>
-            <AccessCards accesses={needs} />
-          </ListSectionPanel>
-        ) : (
-          <EmptyState icon={InboxIcon}>
-            Nothing waiting. When Claude Code finds a ticket number, for example in a commit, it asks for access with{" "}
-            <code>ticket_access_request</code> and the request appears here.
-          </EmptyState>
-        )}
-      </ListSection>
-      <ListSection heading="Active" count={recent.length}>
-        {recent.length > 0 ? (
-          <ListSectionPanel>
-            <AccessCards accesses={recent} />
-          </ListSectionPanel>
-        ) : (
-          <EmptyState icon={KeyRoundIcon}>No active releases. Granted tickets show up here.</EmptyState>
-        )}
-        {idle.length > 0 && (
-          <Collapsible summary={`No activity for more than ${IDLE_HOURS} h`} count={idle.length}>
-            <InlineBar>
-              <span>
-                {idle.length} {idle.length === 1 ? "release has" : "releases have"} not been used since {idleSince}.
-              </span>
-            </InlineBar>
-            <AccessCards accesses={idle} />
-          </Collapsible>
-        )}
-      </ListSection>
-      <ListSection isTight aria-label="Revoked and rejected">
-        {revoked.length > 0 ? (
-          <Collapsible summary="Revoked and rejected" count={revoked.length}>
-            <AccessCards accesses={revoked} />
-          </Collapsible>
-        ) : (
-          <EmptyState icon={BanIcon}>Nothing revoked yet.</EmptyState>
-        )}
-      </ListSection>
+      <Tabs defaultValue="all">
+        <Tabs.Toolbar>
+          <Tabs.List aria-label="Filter releases">
+            <Tabs.Tab value="all">All</Tabs.Tab>
+            <Tabs.Tab value="needs">
+              Needs you <Indicator isPrimary={needs.length > 0}>{needs.length}</Indicator>
+            </Tabs.Tab>
+            <Tabs.Tab value="active">
+              Active <Indicator>{allActive.length}</Indicator>
+            </Tabs.Tab>
+            <Tabs.Tab value="revoked">
+              Revoked <Indicator>{revoked.length}</Indicator>
+            </Tabs.Tab>
+          </Tabs.List>
+        </Tabs.Toolbar>
+        <Tabs.Panel value="all">
+          <NeedsSection needs={needs} />
+          <ActiveSection accesses={active} />
+          <RevokedSection revoked={revoked} isTight />
+        </Tabs.Panel>
+        <Tabs.Panel value="needs">
+          <NeedsSection needs={needs} />
+        </Tabs.Panel>
+        <Tabs.Panel value="active">
+          <ActiveSection accesses={allActive} />
+        </Tabs.Panel>
+        <Tabs.Panel value="revoked">
+          <RevokedSection revoked={revoked} />
+        </Tabs.Panel>
+      </Tabs>
     </>
   );
 }

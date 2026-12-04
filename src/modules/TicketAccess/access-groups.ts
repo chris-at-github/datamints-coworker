@@ -24,10 +24,10 @@ const newestFirst = (date: (access: TicketAccess) => string) => (first: TicketAc
 export type AccessGroups = {
   // Pending requests (latest first), then active releases with a draft.
   needs: TicketAccess[];
-  // Active releases without a draft, latest activity first.
+  // All active releases, latest activity first; the tab "Active" shows them.
+  allActive: TicketAccess[];
+  // Active releases without a draft, latest activity first; "All" shows the others under "Needs you".
   active: TicketAccess[];
-  recent: TicketAccess[];
-  idle: TicketAccess[];
   // Latest first.
   revoked: TicketAccess[];
 };
@@ -35,21 +35,24 @@ export type AccessGroups = {
 export function groupAccesses(accesses: TicketAccess[]): AccessGroups {
   const pending = accesses.filter((access) => access.status === "pending").sort(newestFirst((access) => access.requestedAt));
   const drafted = accesses.filter((access) => access.status === "active" && access.draftedAt !== null);
-  const active = accesses
-    .filter((access) => access.status === "active" && access.draftedAt === null)
-    .sort(newestFirst(lastActivity));
+  const allActive = accesses.filter((access) => access.status === "active").sort(newestFirst(lastActivity));
   const revoked = accesses
     .filter((access) => access.status === "revoked")
     .sort(newestFirst((access) => access.revokedAt ?? access.requestedAt));
 
   return {
     needs: [...pending, ...drafted],
-    active,
-    recent: active.filter((access) => !isIdle(access)),
-    idle: active.filter(isIdle),
+    allActive,
+    active: allActive.filter((access) => access.draftedAt === null),
     revoked,
   };
 }
+
+// Releases with recent activity and the idle ones, which go into a collapsible.
+export const splitIdle = (accesses: TicketAccess[]) => ({
+  recent: accesses.filter((access) => !isIdle(access)),
+  idle: accesses.filter(isIdle),
+});
 
 // A parent release and the subtask releases Claude Code created below it form one card;
 // a subtask whose parent is not in the list stands alone.
