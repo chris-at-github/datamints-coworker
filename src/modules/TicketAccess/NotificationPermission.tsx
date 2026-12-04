@@ -1,8 +1,10 @@
 "use client";
 
-import { useSyncExternalStore, useState } from "react";
+import { BellIcon, BellOffIcon } from "lucide-react";
+import { useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/Button";
-import styles from "./TicketAccess.module.css";
+import { Notice } from "@/components/Notice/Notice";
+import { useToast } from "@/components/Toast/Toast";
 
 type Permission = NotificationPermission | "unsupported";
 
@@ -19,27 +21,45 @@ export function NotificationPermission() {
   const initial = useSyncExternalStore(subscribe, readPermission, () => null);
   const [requested, setRequested] = useState<Permission | null>(null);
   const permission = requested ?? initial;
+  const { showToast } = useToast();
+
+  async function enable() {
+    const result = await Notification.requestPermission();
+
+    setRequested(result);
+
+    if (result === "granted") {
+      showToast({ title: "Notifications on", description: "You get a notification for new requests and drafts.", icon: BellIcon });
+    }
+  }
 
   if (permission === null || permission === "granted") {
     return null;
   }
 
   if (permission === "unsupported") {
-    return <p className={styles["ticket-access__hint"]}>This browser shows no notifications for new requests.</p>;
+    return (
+      <Notice icon={BellOffIcon} text="This browser does not show notifications. Keep an eye on the counter in the sidebar." />
+    );
   }
 
   if (permission === "denied") {
     return (
-      <p className={styles["ticket-access__hint"]}>
-        Notifications are blocked. Allow them in the site settings of the browser to hear about new requests.
-      </p>
+      <Notice
+        icon={BellOffIcon}
+        text="Notifications are blocked. Allow them for this site in your browser settings to hear about new requests."
+      />
     );
   }
 
   return (
-    <p className={styles["ticket-access__hint"]}>
-      <Button onClick={() => void Notification.requestPermission().then(setRequested)}>Enable notifications</Button>
-      Get a browser notification when Claude Code requests a ticket, as long as a Co-Worker tab is open.
-    </p>
+    <Notice
+      icon={BellIcon}
+      text="Get a browser notification when Claude Code requests a ticket, as long as a Co-Worker tab is open."
+    >
+      <Button size="small" icon={BellIcon} onClick={() => void enable()}>
+        Enable notifications
+      </Button>
+    </Notice>
   );
 }

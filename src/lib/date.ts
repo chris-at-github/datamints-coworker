@@ -21,3 +21,55 @@ const DATE_TIME_FORMAT = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium",
 export function formatDateTime(isoString: string): string {
   return DATE_TIME_FORMAT.format(new Date(isoString));
 }
+
+const pad = (value: number) => String(value).padStart(2, "0");
+
+// Whole days between the calendar days of two dates in local time (0 = same day).
+function dayDifference(earlier: Date, later: Date): number {
+  const start = new Date(earlier);
+  const end = new Date(later);
+
+  start.setHours(0, 0, 0, 0);
+  end.setHours(0, 0, 0, 0);
+
+  return Math.round((end.getTime() - start.getTime()) / 86_400_000);
+}
+
+// "Today, 18:13", "Yesterday, 09:02", otherwise the full date and time.
+export function formatDayDateTime(isoString: string, now = new Date()): string {
+  const date = new Date(isoString);
+  const time = `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  const days = dayDifference(date, now);
+
+  if (days === 0) {
+    return `Today, ${time}`;
+  }
+
+  return days === 1 ? `Yesterday, ${time}` : formatDateTime(isoString);
+}
+
+// Minutes from the date until now; negative for a date in the future.
+export const minutesSince = (isoString: string, now = new Date()) => (now.getTime() - new Date(isoString).getTime()) / 60_000;
+
+// "just now", "4 min ago", "3 h ago", "yesterday", "5 days ago".
+export function formatRelativeTime(isoString: string, now = new Date()): string {
+  const minutes = Math.round(minutesSince(isoString, now));
+
+  if (minutes < 1) {
+    return "just now";
+  }
+
+  if (minutes < 60) {
+    return `${minutes} min ago`;
+  }
+
+  const hours = Math.round(minutes / 60);
+
+  if (hours < 24) {
+    return `${hours} h ago`;
+  }
+
+  const days = Math.round(hours / 24);
+
+  return days === 1 ? "yesterday" : `${days} days ago`;
+}

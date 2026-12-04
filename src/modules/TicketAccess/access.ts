@@ -1,6 +1,9 @@
 // Shared by server and browser: the shape of a Ticket Access release in the API and the pages.
 import type { TicketRow } from "@/modules/TicketPicker/tickets";
-import type { Ticket } from "@/modules/Timesheet/entries";
+import type { Ticket, TicketType } from "@/modules/Timesheet/entries";
+
+// Short type before a ticket number, e.g. "HD 5218".
+export const TYPE_ABBREVIATIONS: Record<TicketType, string> = { helpdesk: "HD", project: "PR" };
 
 export type AccessStatus = "pending" | "active" | "revoked";
 
@@ -141,6 +144,11 @@ export const MESSAGE_SENT_TOOL = "Message sent";
 // The log entry of a stage change by the Co-Worker, e.g. when Claude Code
 // starts working on a ticket.
 export const STAGE_CHANGED_TOOL = "Stage changed";
+
+// The log entries of granting and revoking a release in the Co-Worker; they
+// are no communication with Claude Code.
+export const RELEASE_GRANTED_TOOL = "Release granted";
+export const RELEASE_REVOKED_TOOL = "Release revoked";
 
 // Where a ticket goes after its customer message is sent: the known stages,
 // which Claude Code can propose, or "stage-<id>" for a stage of a team or

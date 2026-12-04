@@ -36,3 +36,13 @@ export function FieldSet({ legend, className, children, ...props }: FieldSetProp
     </fieldset>
   );
 }
+
+// Hint inside a Field.Set; Field.Hint needs a Base UI field around it.
+export function FieldSetHint({ className, ...props }: ComponentProps<"p">) {
+  return <p className={mergeClassName(styles["field__hint"], className)} {...props} />;
+}
+
+// Error inside a Field.Set, announced right away; Field.Error needs a Base UI field around it.
+export function FieldSetError({ className, ...props }: ComponentProps<"p">) {
+  return <p role="alert" className={mergeClassName(styles["field__error"], className)} {...props} />;
+}

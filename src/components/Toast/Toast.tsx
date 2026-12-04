@@ -32,12 +32,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   );
 }
 
+// Extra data of a toast, see ShowToastOptions.
+type ToastData = { icon?: IconComponent };
+
 function ToastList() {
   const { toasts } = BaseToast.useToastManager();
 
   return toasts.map((toast) => (
     <BaseToast.Root key={toast.id} toast={toast} className={styles.toast} data-theme="dark">
-      <Icon icon={icons[toast.type as ToastType] ?? CircleCheckIcon} />
+      <Icon icon={(toast.data as ToastData | undefined)?.icon ?? icons[toast.type as ToastType] ?? CircleCheckIcon} />
       <div className={styles["toast__body"]}>
         <BaseToast.Title className={styles["toast__title"]} render={<span />} />
         <BaseToast.Description render={<span />} />
@@ -52,6 +55,8 @@ export type ShowToastOptions = {
   // Second line, e.g. "1 skipped (No ticket), 1 failed".
   description?: ReactNode;
   type?: ToastType;
+  // Instead of the icon of the type, e.g. a Ban icon after revoking.
+  icon?: IconComponent;
   // E.g. { children: "Undo", onClick: restore }.
   action?: ComponentPropsWithoutRef<"button">;
 };
@@ -60,11 +65,12 @@ export type ShowToastOptions = {
 export function useToast() {
   const manager = BaseToast.useToastManager();
 
-  const showToast = ({ title, description, type = "success", action }: ShowToastOptions) =>
-    manager.add({
+  const showToast = ({ title, description, type = "success", icon, action }: ShowToastOptions) =>
+    manager.add<ToastData>({
       title,
       description,
       type,
+      data: { icon },
       actionProps: action,
       timeout: action ? TIMEOUT_WITH_ACTION : TIMEOUT,
     });

@@ -1,13 +1,13 @@
-import Link from "next/link";
+import { BackLink } from "@/components/BackLink/BackLink";
+import { DetailHeader } from "@/components/DetailHeader/DetailHeader";
+import { EmptyState } from "@/components/EmptyState/EmptyState";
 
 // Shown inside the Ticket Access layout when a page calls notFound().
 export default function TicketAccessNotFound() {
   return (
-    <>
-      <p>Release not found.</p>
-      <p>
-        <Link href="/ticket-access">Go to the list of releases</Link>
-      </p>
-    </>
+    <DetailHeader
+      back={<BackLink href="/ticket-access">Back to the list</BackLink>}
+      ticket={<EmptyState>This release does not exist.</EmptyState>}
+    />
   );
 }

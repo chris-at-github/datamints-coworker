@@ -1,24 +1,23 @@
 "use client";
 
+import { RefreshCwIcon, SendIcon, Trash2Icon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { ActionBar, ActionBarNote, ActionBarSpacer } from "@/components/ActionBar/ActionBar";
+import { Alert } from "@/components/Alert/Alert";
 import { AlertDialog } from "@/components/AlertDialog";
 import { Button } from "@/components/Button";
+import { Composer, ComposerColumns, ComposerGroup, ComposerHeader, ComposerToolbar } from "@/components/Composer/Composer";
 import { Field } from "@/components/Field";
-import { ToggleGroup } from "@/components/ToggleGroup";
-import { formatDateTime } from "@/lib/date";
-import {
-  type MessageAttachment,
-  type MessageDraft,
-  type MessageRecipient,
-  STAGE_AFTER_SENDING_LABELS,
-  type StageAfterSending,
-  type StageOption,
-} from "./access";
+import { Panel } from "@/components/Panel/Panel";
+import { Section, SectionHeading } from "@/components/Section/Section";
+import { useToast } from "@/components/Toast/Toast";
+import type { MessageAttachment, MessageDraft, MessageRecipient, StageAfterSending, StageOption } from "./access";
 import { discardDraft, DraftRequestError, readAttachments, readRecipients, readStageChoice, saveDraft, sendDraft } from "./api";
-import { checkMessage, messageToHtml } from "./message";
+import { checkMessage } from "./message";
 import { findMissingIds, MessageAttachmentList } from "./MessageAttachmentList";
-import styles from "./MessageDraftPanel.module.css";
+import { MessagePreview, MessageRecipients, MessageStageChoice } from "./MessageFields";
+import { MessageSendDialog } from "./MessageSendDialog";
 
 export type MessageDraftPanelProps = {
   accessId: string;
@@ -27,103 +26,17 @@ export type MessageDraftPanelProps = {
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : "The request failed.");
 
-// The email body as Odoo receives it; only rendered for a valid draft, so
-// nothing the check refuses (e.g. a "javascript:" link) reaches the page.
-function MessagePreview({ message }: { message: string }) {
-  const problem = checkMessage(message);
-
-  if (problem) {
-    return <p className={styles["message-draft__error"]}>{problem}</p>;
-  }
-
-  return <div className={styles["message-draft__preview"]} dangerouslySetInnerHTML={{ __html: messageToHtml(message) }} />;
-}
-
-type RecipientListProps = {
-  recipients: MessageRecipient[] | null;
-  error: string;
-  isLoading: boolean;
-  onReload: () => void;
-};
-
-// Who gets the message as Odoo determines it; changed in Odoo, then reloaded.
-function RecipientList({ recipients, error, isLoading, onReload }: RecipientListProps) {
-  return (
-    <div className={styles["message-draft__recipients"]}>
-      {error ? (
-        <p className={styles["message-draft__error"]} role="alert">
-          {error}
-        </p>
-      ) : recipients === null ? (
-        <p className={styles["message-draft__muted"]}>Loading recipients …</p>
-      ) : recipients.length === 0 ? (
-        <p className={styles["message-draft__error"]}>No recipients: the ticket has no followers besides you. Add them in Odoo.</p>
-      ) : (
-        <ul className={styles["message-draft__recipient-list"]}>
-          {recipients.map((recipient) => (
-            <li key={recipient.partnerId}>
-              <span className={styles["message-draft__recipient-name"]}>{recipient.name}</span>{" "}
-              {recipient.email ? `<${recipient.email}>` : <em>no email address</em>}
-              {recipient.delivery === "inbox" && <span className={styles["message-draft__muted"]}> · Odoo inbox only</span>}
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className={styles["message-draft__muted"]}>
-        Odoo sends to the ticket&apos;s followers; change them in Odoo, then{" "}
-        <Button onClick={onReload} disabled={isLoading}>
-          Reload
-        </Button>
-      </p>
-    </div>
-  );
-}
-
-type StageChoiceProps = {
-  // The ticket's stage, the label of "unchanged"; empty if unknown.
-  current: string;
-  // Null while loading; the stages besides "unchanged" the ticket can go to.
-  options: StageOption[] | null;
-  value: StageAfterSending;
-  onChange: (value: StageAfterSending) => void;
-  labelId: string;
-};
-
-// Where the ticket goes after sending; only stages of its team or project.
-function StageChoice({ current, options, value, onChange, labelId }: StageChoiceProps) {
-  if (options === null) {
-    return <p className={styles["message-draft__muted"]}>Loading stages …</p>;
-  }
-
-  const choices: StageOption[] = [{ value: "unchanged", label: current || STAGE_AFTER_SENDING_LABELS.unchanged }, ...options];
-
-  // Pressing the chosen option again would clear it, so an empty value is ignored.
-  return (
-    <ToggleGroup
-      aria-labelledby={labelId}
-      className={styles["message-draft__stages"]}
-      value={[value]}
-      onValueChange={(next) => next[0] && onChange(next[0] as StageAfterSending)}
-    >
-      {choices.map((choice) => (
-        <ToggleGroup.Item key={choice.value} value={choice.value}>
-          {choice.label}
-        </ToggleGroup.Item>
-      ))}
-    </ToggleGroup>
-  );
-}
-
 // Same ids regardless of their order.
 const sameIds = (first: number[], second: number[]) =>
   first.length === second.length && first.every((id) => second.includes(id));
 
 // The open customer message draft of a release: edit with preview, the
-// attachments and recipients from Odoo, discard, and send after a
-// confirmation that shows the preview, attachments and recipients again. Rendered with key={draft.draftedAt},
+// attachments, recipients and stages from Odoo, discard, and send after a
+// confirmation that shows them again. Rendered with key={draft.draftedAt},
 // so a draft Claude Code wrote again starts with its text.
 export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
   const router = useRouter();
+  const { showToast } = useToast();
   const [message, setMessage] = useState(draft.message);
   const [savedMessage, setSavedMessage] = useState(draft.message);
   const [recipients, setRecipients] = useState<MessageRecipient[] | null>(null);
@@ -242,6 +155,14 @@ export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
   // Chosen files gone from Odoo block sending until they are removed.
   const hasMissingAttachments = findMissingIds(chosenIds, attachments).length > 0;
   const isLoadingOdoo = isLoadingRecipients || isLoadingAttachments || isLoadingStages;
+  // What keeps the draft from being sent, shown next to the buttons.
+  const blockers = [
+    problem !== null && "fix the message format",
+    recipients?.length === 0 && "add recipients in Odoo",
+    hasMissingAttachments && "remove the missing file",
+    isLoadingOdoo && "wait until loading finished",
+  ].filter(Boolean);
+  const note = blockers.length > 0 ? `To send: ${blockers.join(", ")}.` : isDirty ? "Unsaved changes" : "";
 
   async function run(action: () => Promise<void>) {
     setIsBusy(true);
@@ -263,11 +184,13 @@ export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
       setSavedMessage(saved.message);
       setSavedChosenIds(saved.attachmentIds);
       setSavedStage(saved.stageAfterSending);
+      showToast({ title: "Draft saved", description: "Nothing was sent." });
     });
 
   const discard = () =>
     run(async () => {
       await discardDraft(accessId);
+      showToast({ title: "Draft discarded", description: "Nothing was sent.", icon: Trash2Icon });
       router.refresh();
     });
 
@@ -292,6 +215,11 @@ export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
     try {
       await sendDraft(accessId, message, choices, recipients);
       setIsSendOpen(false);
+      showToast({
+        title: "Message sent",
+        description: `Odoo emails it to ${recipients.length} ${recipients.length === 1 ? "recipient" : "recipients"}.`,
+        icon: SendIcon,
+      });
       router.refresh();
     } catch (sendFailure) {
       // Odoo's recipients or attachments changed: show the new state for a
@@ -311,123 +239,111 @@ export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
   }
 
   return (
-    <div className={styles["message-draft"]}>
-      <p className={styles["message-draft__muted"]}>
-        Written by Claude Code on {formatDateTime(draft.draftedAt)}. A new draft from Claude Code replaces this one, also
-        your changes.
-      </p>
-      <div className={styles["message-draft__columns"]}>
-        <Field>
-          <Field.Label>Message (Markdown: paragraphs, lists, bold, links)</Field.Label>
-          <Field.Textarea
-            rows={12}
-            value={message}
-            onChange={(event) => setMessage(event.currentTarget.value)}
-          />
-        </Field>
-        <div className={styles["message-draft__column"]}>
-          <span className={styles["message-draft__label"]}>Preview</span>
-          <MessagePreview message={message} />
-        </div>
-      </div>
-      <div className={styles["message-draft__column"]}>
-        <span className={styles["message-draft__label"]}>Attachments</span>
-        <MessageAttachmentList
-          attachments={attachments}
-          error={attachmentError}
-          isLoading={isLoadingOdoo}
-          chosenIds={chosenIds}
-          onChosenChange={setChosenIds}
-          onReload={reloadFromOdoo}
-        />
-      </div>
-      <div className={styles["message-draft__column"]}>
-        <span id={`stage-${accessId}`} className={styles["message-draft__label"]}>
-          Stage after sending
-        </span>
-        <StageChoice current={currentStage} options={stageOptions} value={stage} onChange={setStage} labelId={`stage-${accessId}`} />
-      </div>
-      <div className={styles["message-draft__column"]}>
-        <span className={styles["message-draft__label"]}>Recipients</span>
-        <RecipientList
-          recipients={recipients}
-          error={recipientError}
-          isLoading={isLoadingOdoo}
-          onReload={reloadFromOdoo}
-        />
-      </div>
-      <Button.List>
-        <Button onClick={() => void save()} disabled={isBusy || !isDirty || problem !== null}>
-          Save
-        </Button>
-        <AlertDialog open={isSendOpen} onOpenChange={openSend}>
-          <AlertDialog.Trigger disabled={isBusy || problem !== null}>Send …</AlertDialog.Trigger>
-          <AlertDialog.Popup className={styles["message-draft__dialog"]}>
-            <AlertDialog.Title>Send the message to the customer?</AlertDialog.Title>
-            <AlertDialog.Description>
-              Odoo emails it to these recipients and shows it in the ticket, visible to the customer.
-            </AlertDialog.Description>
-            <MessagePreview message={message} />
-            <span className={styles["message-draft__label"]}>Attachments</span>
-            <MessageAttachmentList
-              attachments={attachments}
-              error={attachmentError}
-              isLoading={isLoadingOdoo}
-              chosenIds={chosenIds}
-              onReload={reloadFromOdoo}
-            />
-            <span id={`stage-dialog-${accessId}`} className={styles["message-draft__label"]}>
-              Stage after sending
-            </span>
-            <StageChoice current={currentStage} options={stageOptions} value={stage} onChange={setStage} labelId={`stage-dialog-${accessId}`} />
-            <span className={styles["message-draft__label"]}>Recipients</span>
-            <RecipientList
-              recipients={recipients}
-              error={recipientError}
-              isLoading={isLoadingOdoo}
-              onReload={reloadFromOdoo}
-            />
-            {sendError && (
-              <p className={styles["message-draft__error"]} role="alert">
-                {sendError}
-              </p>
-            )}
-            <Button.List>
-              <AlertDialog.Close>Cancel</AlertDialog.Close>
+    <Section aria-labelledby={`message-${accessId}`}>
+      <Panel>
+        <ComposerHeader>
+          <SectionHeading id={`message-${accessId}`}>Customer message</SectionHeading>
+        </ComposerHeader>
+        <Composer>
+          <ComposerColumns>
+            <Field invalid={problem !== null}>
+              <Field.Label>Message</Field.Label>
+              <Field.Textarea
+                rows={12}
+                value={message}
+                onChange={(event) => setMessage(event.currentTarget.value)}
+                aria-describedby={`preview-${accessId}`}
+              />
+            </Field>
+            <Field>
+              <Field.Label nativeLabel={false} render={<span />}>
+                Preview
+              </Field.Label>
+              <MessagePreview message={message} id={`preview-${accessId}`} />
+            </Field>
+          </ComposerColumns>
+          <ComposerGroup>
+            <ComposerToolbar>
               <Button
-                onClick={() => void send()}
-                disabled={
-                  isBusy ||
-                  isLoadingOdoo ||
-                  !recipients ||
-                  recipients.length === 0 ||
-                  attachments === null ||
-                  hasMissingAttachments ||
-                  problem !== null
-                }
+                variant="ghost"
+                size="small"
+                icon={RefreshCwIcon}
+                onClick={reloadFromOdoo}
+                disabled={isLoadingOdoo}
+                data-tooltip="Reload recipients, attachments and stages from Odoo"
+                data-tooltip-align="end"
               >
-                Send
+                Reload
               </Button>
-            </Button.List>
-          </AlertDialog.Popup>
-        </AlertDialog>
-        <AlertDialog>
-          <AlertDialog.Trigger disabled={isBusy}>Discard</AlertDialog.Trigger>
-          <AlertDialog.Popup>
-            <AlertDialog.Title>Discard the draft?</AlertDialog.Title>
-            <AlertDialog.Description>The draft is deleted; nothing is sent.</AlertDialog.Description>
-            <Button.List>
-              <AlertDialog.Close>Cancel</AlertDialog.Close>
-              <AlertDialog.Close onClick={() => void discard()}>Discard</AlertDialog.Close>
-            </Button.List>
-          </AlertDialog.Popup>
-        </AlertDialog>
-      </Button.List>
-      {error && (
-        <p className={styles["message-draft__error"]} role="alert">
-          {error}
-        </p>
-      )}
-    </div>
+            </ComposerToolbar>
+            <ComposerColumns>
+              <MessageRecipients recipients={recipients} error={recipientError} isLoading={isLoadingRecipients} />
+              <Field.Set legend="Attachments">
+                <MessageAttachmentList
+                  attachments={attachments}
+                  error={attachmentError}
+                  isLoading={isLoadingAttachments}
+                  chosenIds={chosenIds}
+                  onChosenChange={setChosenIds}
+                />
+              </Field.Set>
+            </ComposerColumns>
+          </ComposerGroup>
+          <ComposerGroup>
+            <MessageStageChoice current={currentStage} options={stageOptions} value={stage} onChange={setStage} />
+          </ComposerGroup>
+          <ActionBar>
+            <MessageSendDialog
+              open={isSendOpen}
+              onOpenChange={openSend}
+              message={message}
+              recipients={recipients}
+              recipientError={recipientError}
+              attachments={attachments}
+              attachmentError={attachmentError}
+              chosenIds={chosenIds}
+              currentStage={currentStage}
+              stageOptions={stageOptions}
+              stage={stage}
+              onStageChange={setStage}
+              isLoading={isLoadingOdoo}
+              isSending={isBusy}
+              isBlocked={!recipients || recipients.length === 0 || attachments === null || hasMissingAttachments || problem !== null}
+              error={sendError}
+              onReload={reloadFromOdoo}
+              onSend={() => void send()}
+              trigger={
+                <Button variant="primary" icon={SendIcon} disabled={isBusy || problem !== null}>
+                  Send …
+                </Button>
+              }
+            />
+            <Button onClick={() => void save()} disabled={isBusy || !isDirty || problem !== null}>
+              Save
+            </Button>
+            <ActionBarNote>{note}</ActionBarNote>
+            <ActionBarSpacer />
+            <AlertDialog>
+              <AlertDialog.Trigger render={<Button variant="ghost" icon={Trash2Icon} />} disabled={isBusy}>
+                Discard
+              </AlertDialog.Trigger>
+              <AlertDialog.Popup>
+                <AlertDialog.Header>
+                  <AlertDialog.Title>Discard the draft?</AlertDialog.Title>
+                  <AlertDialog.Description>The draft is deleted; nothing is sent.</AlertDialog.Description>
+                  <AlertDialog.Close />
+                </AlertDialog.Header>
+                <AlertDialog.Footer>
+                  <AlertDialog.Close render={<Button variant="danger" icon={Trash2Icon} />} onClick={() => void discard()}>
+                    Discard
+                  </AlertDialog.Close>
+                </AlertDialog.Footer>
+              </AlertDialog.Popup>
+            </AlertDialog>
+          </ActionBar>
+          {error && <Alert variant="error">{error}</Alert>}
+        </Composer>
+      </Panel>
+    </Section>
   );
 }

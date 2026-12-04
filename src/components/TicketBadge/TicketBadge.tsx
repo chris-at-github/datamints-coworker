@@ -16,12 +16,12 @@ export type TicketBadgeProps = Omit<ComponentProps<"span">, "children"> & {
   type: TicketType;
 };
 
-// Icon and abbreviation; screen readers also get the full name of the type.
+// Icon and abbreviation; screen readers also get the full name of the type, the tooltip shows it.
 export function TicketBadge({ type, className, ...props }: TicketBadgeProps) {
   const { icon, abbreviation, name } = TYPES[type];
 
   return (
-    <span className={mergeClassName(styles["ticket-badge"], className)} {...props}>
+    <span className={mergeClassName(styles["ticket-badge"], className)} data-tooltip={name} {...props}>
       <Icon icon={icon} />
       {abbreviation}
       <span className="visually-hidden"> ({name})</span>

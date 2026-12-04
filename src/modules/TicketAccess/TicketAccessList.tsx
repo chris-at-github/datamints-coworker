@@ -1,72 +1,161 @@
-import { formatDateTime } from "@/lib/date";
-import { ACCESS_STATUS_LABELS, type TicketAccess } from "./access";
-import { AccessTicket } from "./AccessTicket";
+import { BanIcon, InboxIcon, KeyRoundIcon } from "lucide-react";
+import { CardList, CardListItem } from "@/components/CardList/CardList";
+import { Collapsible } from "@/components/Collapsible/Collapsible";
+import { EmptyState } from "@/components/EmptyState/EmptyState";
+import { Indicator } from "@/components/Indicator/Indicator";
+import { InlineBar } from "@/components/InlineBar/InlineBar";
+import { ListSection, ListSectionPanel } from "@/components/ListSection/ListSection";
+import { Tabs } from "@/components/Tabs";
+import { formatDayDateTime } from "@/lib/date";
+import { readTicketUrlTemplates } from "@/lib/odoo";
+import type { TicketAccess } from "./access";
+import { AccessActivity } from "./AccessActivity";
+import { AccessFlashProvider } from "./AccessFlash";
+import { findAskedAgain, groupAccesses, IDLE_HOURS, lastActivity, nestAccesses, splitIdle } from "./access-groups";
+import { AccessListRow } from "./AccessListRow";
+import { AccessTicketCell } from "./AccessTicketCell";
 import { NotificationPermission } from "./NotificationPermission";
-import styles from "./TicketAccess.module.css";
-import { TicketAccessActions } from "./TicketAccessActions";
 
 export type TicketAccessListProps = {
-  // Pending first, then active, then revoked; each group latest first.
   accesses: TicketAccess[];
 };
 
-const formatOptional = (isoString: string | null) => (isoString ? formatDateTime(isoString) : "–");
+// Cards of releases; a parent release and its subtasks share one card.
+function AccessCards({ accesses, askedAgain }: { accesses: TicketAccess[]; askedAgain?: Set<string> }) {
+  const templates = readTicketUrlTemplates();
 
-// Start of Ticket Access: all requests and releases with their actions.
-export function TicketAccessList({ accesses }: TicketAccessListProps) {
   return (
-    <section className={styles["ticket-access__section"]}>
-      <NotificationPermission />
-      {accesses.length === 0 ? (
-        <p className={styles["ticket-access__empty"]}>
-          No releases yet. Claude Code requests one with the tool ticket_access_request, e.g. when it finds a ticket
-          number in a commit; it shows up here as pending.
-        </p>
-      ) : (
-        <AccessTable accesses={accesses} />
-      )}
-    </section>
+    <CardList>
+      {nestAccesses(accesses).map((group) => (
+        <CardListItem key={group[0].id}>
+          {group.map((access, index) => {
+            const isChild = index > 0;
+
+            return (
+              <AccessListRow
+                key={access.id}
+                access={access}
+                isChild={isChild}
+                main={
+                  <AccessTicketCell
+                    access={access}
+                    templates={templates}
+                    size={isChild ? "small" : "default"}
+                    href={`/ticket-access/${access.id}`}
+                    activity={<AccessActivity access={access} />}
+                    isAskedAgain={askedAgain?.has(access.id)}
+                    isMuted={access.status === "revoked"}
+                  />
+                }
+              />
+            );
+          })}
+        </CardListItem>
+      ))}
+    </CardList>
   );
 }
 
-function AccessTable({ accesses }: TicketAccessListProps) {
+// Only pending requests can be asked again.
+function NeedsSection({ needs, askedAgain }: { needs: TicketAccess[]; askedAgain: Set<string> }) {
   return (
-    <table className={styles["ticket-access__table"]}>
-      <thead>
-        <tr>
-          <th scope="col" className={styles["ticket-access__fill"]}>
-            Ticket
-          </th>
-          <th scope="col">Status</th>
-          <th scope="col">Granted</th>
-          <th scope="col">Last communication</th>
-          <th scope="col">
-            <span className="visually-hidden">Actions</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {accesses.map((access) => (
-          <tr key={access.id}>
-            <td className={styles["ticket-access__fill"]}>
-              <AccessTicket access={access} linkToDetail />
-            </td>
-            <td>
-              <span className={styles["ticket-access__status"]} data-status={access.status}>
-                {ACCESS_STATUS_LABELS[access.status]}
-              </span>
-              {access.draftedAt && access.status === "active" && (
-                <span className={styles["ticket-access__draft"]}> · Draft to check</span>
-              )}
-            </td>
-            <td className={styles["ticket-access__date"]}>{formatOptional(access.grantedAt)}</td>
-            <td className={styles["ticket-access__date"]}>{formatOptional(access.lastActivityAt)}</td>
-            <td>
-              <TicketAccessActions access={access} />
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <ListSection heading="Needs you" count={needs.length} isCountPrimary={needs.length > 0}>
+      {needs.length > 0 ? (
+        <ListSectionPanel>
+          <AccessCards accesses={needs} askedAgain={askedAgain} />
+        </ListSectionPanel>
+      ) : (
+        <EmptyState icon={InboxIcon}>
+          Nothing waiting. When Claude Code finds a ticket number, for example in a commit, it asks for access with{" "}
+          <code>ticket_access_request</code> and the request appears here.
+        </EmptyState>
+      )}
+    </ListSection>
+  );
+}
+
+// Recent releases, then the idle ones in a collapsible.
+function ActiveSection({ accesses }: { accesses: TicketAccess[] }) {
+  const { recent, idle } = splitIdle(accesses);
+  const idleSince = idle.length > 0 ? formatDayDateTime(lastActivity(idle[idle.length - 1])) : "";
+
+  return (
+    <ListSection heading="Active" count={recent.length}>
+      {recent.length > 0 ? (
+        <ListSectionPanel>
+          <AccessCards accesses={recent} />
+        </ListSectionPanel>
+      ) : (
+        <EmptyState icon={KeyRoundIcon}>No active releases. Granted tickets show up here.</EmptyState>
+      )}
+      {idle.length > 0 && (
+        <Collapsible summary={`No activity for more than ${IDLE_HOURS} h`} count={idle.length}>
+          <InlineBar>
+            <span>
+              {idle.length} {idle.length === 1 ? "release has" : "releases have"} not been used since {idleSince}.
+            </span>
+          </InlineBar>
+          <AccessCards accesses={idle} />
+        </Collapsible>
+      )}
+    </ListSection>
+  );
+}
+
+// Tight below the other sections in "All".
+function RevokedSection({ revoked, isTight }: { revoked: TicketAccess[]; isTight?: boolean }) {
+  return (
+    <ListSection isTight={isTight} aria-label="Revoked and rejected">
+      {revoked.length > 0 ? (
+        <Collapsible summary="Revoked and rejected" count={revoked.length}>
+          <AccessCards accesses={revoked} />
+        </Collapsible>
+      ) : (
+        <EmptyState icon={BanIcon}>Nothing revoked yet.</EmptyState>
+      )}
+    </ListSection>
+  );
+}
+
+// Start of Ticket Access: what needs the user, the active releases and the revoked ones,
+// filtered by tabs. The panels are rendered here on the server; the tabs only switch them.
+export function TicketAccessList({ accesses }: TicketAccessListProps) {
+  const { needs, allActive, active, revoked } = groupAccesses(accesses);
+  const askedAgain = findAskedAgain(accesses);
+
+  return (
+    <AccessFlashProvider>
+      <NotificationPermission />
+      <Tabs defaultValue="all">
+        <Tabs.Toolbar>
+          <Tabs.List aria-label="Filter releases">
+            <Tabs.Tab value="all">All</Tabs.Tab>
+            <Tabs.Tab value="needs">
+              Needs you <Indicator isPrimary={needs.length > 0}>{needs.length}</Indicator>
+            </Tabs.Tab>
+            <Tabs.Tab value="active">
+              Active <Indicator>{allActive.length}</Indicator>
+            </Tabs.Tab>
+            <Tabs.Tab value="revoked">
+              Revoked <Indicator>{revoked.length}</Indicator>
+            </Tabs.Tab>
+          </Tabs.List>
+        </Tabs.Toolbar>
+        <Tabs.Panel value="all">
+          <NeedsSection needs={needs} askedAgain={askedAgain} />
+          <ActiveSection accesses={active} />
+          <RevokedSection revoked={revoked} isTight />
+        </Tabs.Panel>
+        <Tabs.Panel value="needs">
+          <NeedsSection needs={needs} askedAgain={askedAgain} />
+        </Tabs.Panel>
+        <Tabs.Panel value="active">
+          <ActiveSection accesses={allActive} />
+        </Tabs.Panel>
+        <Tabs.Panel value="revoked">
+          <RevokedSection revoked={revoked} />
+        </Tabs.Panel>
+      </Tabs>
+    </AccessFlashProvider>
   );
 }

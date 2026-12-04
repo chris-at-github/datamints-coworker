@@ -1,75 +1,99 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { BanIcon, CheckIcon, PenLineIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/Button";
 import { getRowKey } from "@/modules/TicketPicker/tickets";
 import type { TicketAccess } from "./access";
-import { grantAccess, revokeAccess } from "./api";
-import styles from "./TicketAccessActions.module.css";
+import type { useAccessActions } from "./useAccessActions";
 
-const TYPE_LABELS = { helpdesk: "helpdesk ticket", project: "project task" } as const;
+const TYPE_NAMES = { helpdesk: "helpdesk ticket", project: "project task" } as const;
 
 export type TicketAccessActionsProps = {
   access: TicketAccess;
+  actions: ReturnType<typeof useAccessActions>;
+  // row: small buttons, icon only for reject and revoke; detail: buttons with text.
+  context: "row" | "detail";
 };
 
-// Grant (one button per matching ticket if the number is ambiguous), reject or
-// revoke; the server page renders again afterwards, so lists and dates stay right.
-export function TicketAccessActions({ access }: TicketAccessActionsProps) {
-  const router = useRouter();
-  const [isBusy, setIsBusy] = useState(false);
-  const [message, setMessage] = useState("");
+// Grant (the chosen ticket if the number is ambiguous), reject or revoke;
+// a release with a draft links to its detail page in the row.
+export function TicketAccessActions({ access, actions, context }: TicketAccessActionsProps) {
+  const { busy, grant, reject, revoke } = actions;
+  const isBusy = busy !== null;
+  const isRow = context === "row";
+  const size = isRow ? "small" : "default";
 
-  async function run(action: () => Promise<unknown>) {
-    setIsBusy(true);
-    setMessage("");
+  if (access.status === "pending") {
+    const isAmbiguous = access.candidates.length > 1;
+    const chosen = isAmbiguous
+      ? access.candidates.find((candidate) => getRowKey(candidate) === actions.choice)
+      : access.candidates[0];
+    const rejectLabel = `Reject request ${access.requestedNumber}`;
 
-    try {
-      await action();
-      router.refresh();
-    } catch (error) {
-      console.error(error);
-      setMessage(error instanceof Error ? error.message : "The action failed.");
-    } finally {
-      setIsBusy(false);
-    }
+    return (
+      <>
+        <Button
+          size={size}
+          icon={CheckIcon}
+          isLoading={busy === "grant"}
+          disabled={isBusy || !chosen}
+          onClick={() => void grant()}
+          aria-label={chosen ? `Grant access to ${TYPE_NAMES[chosen.type]} ${chosen.number}` : "Grant access, choose a ticket first"}
+          data-tooltip={chosen ? undefined : "Choose a ticket first"}
+          data-tooltip-align={chosen ? undefined : "end"}
+        >
+          Grant
+        </Button>
+        {isRow ? (
+          <Button.Icon
+            size="small"
+            icon={XIcon}
+            isLoading={busy === "reject"}
+            disabled={isBusy}
+            onClick={() => void reject()}
+            aria-label={rejectLabel}
+            data-tooltip="Reject request"
+            data-tooltip-align="end"
+          />
+        ) : (
+          <Button icon={XIcon} isLoading={busy === "reject"} disabled={isBusy} onClick={() => void reject()}>
+            Reject
+          </Button>
+        )}
+      </>
+    );
   }
 
-  if (access.status === "revoked") {
+  if (access.status !== "active" || !access.ticket) {
     return null;
   }
 
-  const isAmbiguous = access.candidates.length > 1;
+  // The spinner stays on the confirm button while revoking.
+  const isConfirming = actions.isConfirming || busy === "revoke";
+  const revokeLabel = `Revoke access to ${TYPE_NAMES[access.ticket.type]} ${access.ticket.number}`;
 
   return (
-    <div className={styles["ticket-access-actions"]}>
-      <Button.List>
-        {access.status === "pending" &&
-          (isAmbiguous ? (
-            access.candidates.map((candidate) => (
-              <Button
-                key={getRowKey(candidate)}
-                disabled={isBusy}
-                onClick={() => void run(() => grantAccess(access.id, getRowKey(candidate)))}
-              >
-                Grant {TYPE_LABELS[candidate.type]}
-              </Button>
-            ))
-          ) : (
-            <Button disabled={isBusy} onClick={() => void run(() => grantAccess(access.id))}>
-              Grant
-            </Button>
-          ))}
-        <Button disabled={isBusy} onClick={() => void run(() => revokeAccess(access.id))}>
-          {access.status === "pending" ? "Reject" : "Revoke"}
-        </Button>
-      </Button.List>
-      {message && (
-        <p className={styles["ticket-access-actions__message"]} role="alert">
-          {message}
-        </p>
+    <>
+      {isRow && access.draftedAt && (
+        <Button.Link href={`/ticket-access/${access.id}`} variant="primary" size="small" icon={PenLineIcon}>
+          Check draft
+        </Button.Link>
       )}
-    </div>
+      {/* One button in every state, so the focus stays on it when it asks "Revoke?". */}
+      <Button
+        size={size}
+        variant={isConfirming ? "danger" : "default"}
+        icon={BanIcon}
+        iconOnly={isRow && !isConfirming}
+        isLoading={busy === "revoke"}
+        disabled={isBusy}
+        onClick={revoke}
+        aria-label={isConfirming ? `Confirm: revoke access to ${access.ticket.number}` : isRow ? revokeLabel : undefined}
+        data-tooltip={isRow && !isConfirming ? "Revoke access" : undefined}
+        data-tooltip-align={isRow && !isConfirming ? "end" : undefined}
+      >
+        {isConfirming ? "Revoke?" : isRow ? undefined : "Revoke"}
+      </Button>
+    </>
   );
 }

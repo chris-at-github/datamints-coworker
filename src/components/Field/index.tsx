@@ -7,7 +7,7 @@ import {
   type FieldProps,
   FieldTextarea,
 } from "./Field";
-import { FieldHeader, FieldRow, FieldSet, FieldTools, FieldValue } from "./FieldLayout";
+import { FieldHeader, FieldRow, FieldSet, FieldSetError, FieldSetHint, FieldTools, FieldValue } from "./FieldLayout";
 import { Select } from "./Select";
 
 export type {
@@ -40,4 +40,6 @@ export const Field = Object.assign(FieldRoot, {
   Value: FieldValue,
   Row: FieldRow,
   Set: FieldSet,
+  SetHint: FieldSetHint,
+  SetError: FieldSetError,
 });
