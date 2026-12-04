@@ -1,15 +1,134 @@
 /*
- * Base styles for plain HTML elements and the application shell.
+ * Base styles for plain HTML elements, taken from the design (docs/design/source/components.scss, "Base").
+ * What normalize.css already does (box-sizing, margin: 0, font smoothing) is not repeated here.
  */
 @layer base {
   body {
     /* --font-family-default is provided by next/font in src/app/layout.tsx. */
-    font-family: var(--font-family-default), system-ui, sans-serif;
+    font-family: var(--font-family-default);
     font-size: var(--font-size-default);
     line-height: var(--font-line-height);
-    color: var(--font-color-default);
+    color: var(--theme-text);
+    background: var(--theme-background);
+    font-variant-numeric: tabular-nums;
 
     /* Base UI: required for the scroll lock to work in iOS Safari. */
     position: relative;
+  }
+
+  /* Every area with a theme takes its background and text color. */
+  [data-theme] {
+    background: var(--theme-background);
+    color: var(--theme-text);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--display-font-family);
+    font-weight: var(--display-font-weight);
+    line-height: var(--display-line-height);
+    color: var(--theme-text-important);
+  }
+
+  fieldset {
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+
+  legend {
+    padding: 0;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.92em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--theme-outline);
+    outline-offset: 2px;
+    border-radius: var(--border-radius-small);
+  }
+
+  /*
+   * Tooltip: data-tooltip="Text", optional data-tooltip-position="right|bottom|left",
+   * data-tooltip-align="start|end". Replaces the title attribute. Does not label for screen readers:
+   * icon buttons still need an aria-label.
+   * In the base layer, not in utilities: elements that position themselves (e.g. the close button
+   * of a dialog with position: absolute) must win over position: relative.
+   */
+  [data-tooltip] {
+    position: relative;
+  }
+
+  [data-tooltip]::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: calc(100% + var(--spacing-8));
+    left: 50%;
+    z-index: 30;
+    width: max-content;
+    max-width: 16rem;
+    padding: var(--spacing-4) var(--spacing-8);
+    border-radius: var(--border-radius-default);
+    background: var(--theme-text-important);
+    color: var(--theme-background);
+    font-size: var(--font-size-xsmall);
+    font-weight: var(--font-weight-normal);
+    line-height: var(--font-line-height-compact);
+    letter-spacing: 0;
+    text-align: left;
+    text-transform: none;
+    white-space: normal;
+    transform: translateX(-50%);
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.12s, visibility 0.12s;
+  }
+
+  [data-tooltip]:hover::after,
+  [data-tooltip]:focus-visible::after {
+    visibility: visible;
+    opacity: 1;
+    transition-delay: 0.3s;
+  }
+
+  [data-tooltip-position="bottom"]::after {
+    top: calc(100% + var(--spacing-8));
+    bottom: auto;
+  }
+
+  [data-tooltip-position="right"]::after {
+    top: 50%;
+    bottom: auto;
+    left: calc(100% + var(--spacing-8));
+    transform: translateY(-50%);
+  }
+
+  /* Left of the element, e.g. the close button at the top right of a dialog. */
+  [data-tooltip-position="left"]::after {
+    inset: 50% calc(100% + var(--spacing-8)) auto auto;
+    transform: translateY(-50%);
+  }
+
+  [data-tooltip-align="end"]::after {
+    left: auto;
+    right: 0;
+    transform: none;
+  }
+
+  /* Aligned left, e.g. a shortened title at the left edge of a cell. */
+  [data-tooltip-align="start"]::after {
+    left: 0;
+    right: auto;
+    transform: none;
   }
 }

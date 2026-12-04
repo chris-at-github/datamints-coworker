@@ -10,7 +10,7 @@ bewusst kurz gehalten und zum Nachschlagen gedacht, nicht zum Durchlesen.
 | Einrichtung | [setup.md](setup.md) | Projekt auf einem neuen Rechner einrichten, Status 500 durch leere Datenbank |
 | Git | [git.md](git.md) | Squash-Merge, Dev-Server nach dem Merge neu starten, geänderte Datei mit `git mv` verschieben, Commit-Typen |
 | DDEV | [ddev.md](ddev.md) | Umgebung starten, Dev-Server steuern und Logs, Befehle im Container, Dev-Server hinter dem Router, Build |
-| CSS | [css.md](css.md) | Globale Styles, Cascade Layers, CSS-Module, Komponenten und Module, Base-UI-Vorbereitung, mitwachsende Textfelder |
+| CSS | [css.md](css.md) | Globale Styles, Cascade Layers, CSS-Module, Komponenten und Module, Themes, Tooltip, `[hidden]`, Schrift über next/font, Vergleich mit der Design-Referenz, Base-UI-Vorbereitung, mitwachsende Textfelder |
 | Base UI | [base-ui.md](base-ui.md) | Eigene Komponenten um Base UI, Server-/Client-Komponenten, Zustände stylen |
 | Prisma | [prisma.md](prisma.md) | Migrationen (auch mit Datenverlust), Dev-Server-Neustart, Client erzeugen, Testdaten, Datenbank zurücksetzen und ansehen |
 | Linting | [lint.md](lint.md) | ESLint und Stylelint ausführen, Befunde beheben, `.editorconfig`, PhpStorm-Einrichtung |

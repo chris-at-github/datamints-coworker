@@ -1,0 +1,236 @@
+// =====================================================================================================================
+// Design-Tokens
+// Ebene 1  Palette    --color-*   Rohwerte (neutral, primary, …). Komponenten verwenden sie nicht direkt.
+// Ebene 2  Theme      --theme-*   Bedeutung (Hintergrund, Text, Fläche, Hauptaktion). Wird je Theme gesetzt.
+// Ebene 3  Komponente             steht in der jeweiligen Komponentendatei (z. B. components/_button.scss).
+// Themes: <div data-theme="muted"> … </div>. Alles darin übernimmt die Werte des Themes, auch Komponenten.
+// Jedes Theme setzt alle --theme-* Variablen. "-active" gilt für Hover, Focus-Visible und gedrückt.
+// Regeln für die Werte:
+//   - --theme-neutral muss sich von --theme-background UND --theme-surface abheben,
+//     damit gefüllte Buttons auch auf Cards sichtbar bleiben.
+//   - --theme-subtle ist eine Stufe heller als --theme-neutral (Hover transparenter Elemente, Icon-Kacheln) und
+//     muss sich ebenfalls von --theme-background abheben.
+//   - --theme-field muss sich von --theme-background abheben (Formularfelder haben keinen Rahmen).
+//   - Nur --theme-* setzen, nie die Palette.
+// Ergänzt Dezember 2026 (Ticket Access): --font-size-xsmall, --theme-ruler-subtle, --theme-field, --theme-field-active
+// Ergänzt Dezember 2026 (Timesheet, Ticket Forge): --theme-text-subtle, --font-line-height-compact
+// =====================================================================================================================
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Themes
+
+// Standard der Seite
+@mixin theme-default {
+    --theme-background: oklch(100% 0 0deg);
+    --theme-text: var(--color-neutral-800);
+    --theme-text-important: var(--color-neutral-900);
+    --theme-text-muted: var(--color-neutral-600);
+    --theme-text-subtle: var(--color-neutral-500);
+    --theme-ruler: var(--color-neutral-300);
+    --theme-ruler-subtle: var(--color-neutral-200);
+    --theme-outline: var(--color-neutral-700);
+    --theme-surface: var(--color-neutral-50);
+    --theme-neutral: var(--color-neutral-200);
+    --theme-neutral-active: var(--color-neutral-300);
+    --theme-subtle: var(--color-neutral-100);
+    --theme-subtle-active: var(--color-neutral-200);
+    --theme-field: var(--color-neutral-100);
+    --theme-field-active: var(--color-neutral-200);
+    --theme-border: var(--color-neutral-600);
+    --theme-border-active: var(--color-neutral-900);
+    --theme-primary: var(--color-primary-500);
+    --theme-primary-active: var(--color-primary-600);
+    --theme-primary-foreground: oklch(100% 0 0deg);
+    --theme-error: var(--color-error);
+}
+
+// Grau hinterlegter Bereich, Cards und Formularfelder werden weiß
+@mixin theme-muted {
+    --theme-background: var(--color-neutral-100);
+    --theme-text: var(--color-neutral-800);
+    --theme-text-important: var(--color-neutral-900);
+    --theme-text-muted: var(--color-neutral-700);
+    --theme-text-subtle: var(--color-neutral-600);
+    --theme-ruler: var(--color-neutral-400);
+    --theme-ruler-subtle: var(--color-neutral-300);
+    --theme-outline: var(--color-neutral-700);
+    --theme-surface: oklch(100% 0 0deg);
+    --theme-neutral: var(--color-neutral-300);
+    --theme-neutral-active: var(--color-neutral-400);
+    --theme-subtle: var(--color-neutral-200);
+    --theme-subtle-active: var(--color-neutral-300);
+    --theme-field: oklch(100% 0 0deg);
+    --theme-field-active: var(--color-neutral-50);
+    --theme-border: var(--color-neutral-600);
+    --theme-border-active: var(--color-neutral-900);
+    --theme-primary: var(--color-primary-500);
+    --theme-primary-active: var(--color-primary-600);
+    --theme-primary-foreground: oklch(100% 0 0deg);
+    --theme-error: var(--color-error);
+}
+
+// Dunkler Bereich, neutrale Flächen heller als Surface
+@mixin theme-dark {
+    --theme-background: var(--color-neutral-950);
+    --theme-text: var(--color-neutral-100);
+    --theme-text-important: oklch(100% 0 0deg);
+    --theme-text-muted: var(--color-neutral-400);
+    --theme-text-subtle: var(--color-neutral-500);
+    --theme-ruler: var(--color-neutral-800);
+    --theme-ruler-subtle: var(--color-neutral-900);
+    --theme-outline: var(--color-neutral-200);
+    --theme-surface: var(--color-neutral-900);
+    --theme-neutral: var(--color-neutral-800);
+    --theme-neutral-active: var(--color-neutral-700);
+    --theme-subtle: var(--color-neutral-900);
+    --theme-subtle-active: var(--color-neutral-800);
+    --theme-field: var(--color-neutral-900);
+    --theme-field-active: var(--color-neutral-800);
+    --theme-border: var(--color-neutral-500);
+    --theme-border-active: var(--color-neutral-200);
+    --theme-primary: var(--color-primary-500);
+    --theme-primary-active: var(--color-primary-600);
+    --theme-primary-foreground: oklch(100% 0 0deg);
+    --theme-error: var(--color-error-light);
+}
+
+:root,
+[data-theme="default"] {
+    @include theme-default;
+}
+
+[data-theme="muted"] {
+    @include theme-muted;
+}
+
+[data-theme="dark"] {
+    @include theme-dark;
+}
+
+[data-theme] {
+    background: var(--theme-background);
+    color: var(--theme-text);
+}
+
+:root {
+    // -------------------------------------------------------------------------------------------------------------------
+    // Colors: Palette
+    // Schreibweise: oklch(Helligkeit Chroma Farbton), z. B. oklch(95% 0 0deg)
+    // Helligkeit (OKLCH) nach Verwendung verteilt:
+    //   50–300  hell     kleine Schritte   Hintergründe, Cards, Controls, Linien
+    //   400–600 normal   große Schritte    kräftige Linien, Icons, gedämpfter Text
+    //   700–950 dunkel   kleinere Schritte Text, dunkle Hintergründe
+    --color-neutral-50: oklch(98.5% 0.003 87deg);
+    --color-neutral-100: oklch(96.4% 0.004 87deg);
+    --color-neutral-200: oklch(93.4% 0.006 87deg);
+    --color-neutral-300: oklch(88.5% 0.008 87deg);
+    --color-neutral-400: oklch(79% 0.009 87deg);
+    --color-neutral-500: oklch(68% 0.009 87deg);
+    --color-neutral-600: oklch(56.2% 0.01 87deg);
+    --color-neutral-700: oklch(46% 0.01 87deg);
+    --color-neutral-800: oklch(37.9% 0.009 87deg);
+    --color-neutral-900: oklch(31% 0.008 87deg);
+    --color-neutral-950: oklch(24.5% 0.007 87deg);
+
+    // Skala aus #f26a1b (500), gleiche Helligkeitsverteilung wie neutral, 600 etwas heller für Hover
+    --color-primary-50: oklch(98.5% 0.007 44.8deg);
+    --color-primary-100: oklch(96.4% 0.019 44.8deg);
+    --color-primary-200: oklch(93.4% 0.035 44.8deg);
+    --color-primary-300: oklch(88.5% 0.065 44.8deg);
+    --color-primary-400: oklch(79% 0.129 44.8deg);
+    --color-primary-500: oklch(68.2% 0.186 44.8deg);
+    --color-primary-600: oklch(61% 0.175 44.8deg);
+    --color-primary-700: oklch(46% 0.131 44.8deg);
+    --color-primary-800: oklch(37.9% 0.108 44.8deg);
+    --color-primary-900: oklch(31% 0.088 44.8deg);
+    --color-primary-950: oklch(24.5% 0.07 44.8deg);
+
+    // -------------------------------------------------------------------------------------------------------------------
+    // Colors: global (unabhängig vom Theme)
+    // Hintergrund, Text, Flächen und Hauptaktion kommen aus den Themes (--theme-*).
+    --color-error: oklch(53.4% 0.195 28.7deg);
+    --color-error-light: oklch(70% 0.16 28.7deg); // Fehlerfarbe auf dunklem Grund (Theme dark)
+
+    // -------------------------------------------------------------------------------------------------------------------
+    // Fluid: Schriftgrößen und Abstände wachsen zwischen 375px und 1200px Viewport-Breite
+    // vom Mobil- zum Desktop-Wert (Kommentar: mobil → desktop). Darunter und darüber bleiben sie fest.
+    // Formel: clamp(mobil, Achsenabschnitt + Steigung, desktop), Basis 16px = 1rem.
+    // Kleine Abstände (4–16px) bleiben auf allen Geräten gleich.
+
+    // -------------------------------------------------------------------------------------------------------------------
+    // Fonts
+    // Hervorhebung (Titel, Labels, Badges, Buttons) immer mit --font-weight-semibold (500).
+    // --font-weight-bold (600) wird in der Oberfläche nicht verwendet.
+    --font-family-default: 'DM Sans', arial, sans-serif;
+    --font-weight-normal: 400;
+    --font-weight-semibold: 500;
+    --font-weight-bold: 600;
+    --font-line-height: 1.7; // Fließtext, Formularfelder
+    --font-line-height-compact: 1.5; // kompakte UI: kleine Buttons, Tags, Zusatzzeilen, Tabellenzellen, Tooltips
+    --font-size-xsmall: 0.75rem; // 12px fest: Badges, Tags, Indicator, Feld-Labels, Zusatzzeilen
+    --font-size-small: clamp(0.875rem, 0.8466rem + 0.1212vw, 0.9375rem); // 14 → 15px
+    --font-size-default: clamp(1rem, 0.9716rem + 0.1212vw, 1.0625rem); // 16 → 17px
+    --font-size-large: clamp(1.125rem, 1.0682rem + 0.2424vw, 1.25rem); // 18 → 20px
+
+    // -------------------------------------------------------------------------------------------------------------------
+    // Display (Header)
+    --display-font-family: var(--font-family-default);
+    --display-font-weight: 500;
+    --display-line-height: 1.2;
+    --display-1-font-size: clamp(1.5rem, 1.3864rem + 0.4848vw, 1.75rem); // 24 → 28px
+    --display-2-font-size: clamp(1.1875rem, 1.1307rem + 0.2424vw, 1.3125rem); // 19 → 21px
+    --display-3-font-size: clamp(1.0625rem, 1.0341rem + 0.1212vw, 1.125rem); // 17 → 18px
+    --display-4-font-size: clamp(1.0625rem, 1.0341rem + 0.1212vw, 1.125rem); // 17 → 18px
+
+    // -------------------------------------------------------------------------------------------------------------------
+    // Spacings
+    --spacing-4: 0.25rem; // 4px
+    --spacing-8: 0.5rem; // 8px
+    --spacing-12: 0.75rem; // 12px
+    --spacing-16: 1rem; // 16px
+    --spacing-20: clamp(1rem, 0.8864rem + 0.4848vw, 1.25rem); // 16 → 20px
+    --spacing-24: clamp(1.25rem, 1.1364rem + 0.4848vw, 1.5rem); // 20 → 24px
+    --spacing-32: clamp(1.5rem, 1.2727rem + 0.9697vw, 2rem); // 24 → 32px
+    --spacing-40: clamp(2rem, 1.7727rem + 0.9697vw, 2.5rem); // 32 → 40px
+    --spacing-48: clamp(2.25rem, 1.9091rem + 1.4545vw, 3rem); // 36 → 48px
+    --spacing-56: clamp(2.5rem, 2.0455rem + 1.9394vw, 3.5rem); // 40 → 56px
+    --spacing-64: clamp(3rem, 2.5455rem + 1.9394vw, 4rem); // 48 → 64px
+    --spacing-72: clamp(3.25rem, 2.6818rem + 2.4242vw, 4.5rem); // 52 → 72px
+    --spacing-80: clamp(3.5rem, 2.8182rem + 2.9091vw, 5rem); // 56 → 80px
+    --spacing-96: clamp(4rem, 3.0909rem + 3.8788vw, 6rem); // 64 → 96px
+    --spacing-128: clamp(5rem, 3.6364rem + 5.8182vw, 8rem); // 80 → 128px
+    --spacing-heading: var(--spacing-8); // Abstand zwischen Elementen zu Ueberschrift
+    --spacing-element: var(--spacing-16); // Abstand zwischen Elementen zu Elementen z.B. p + ul
+    --spacing-block: var(--spacing-12); // Abstand zwischen Elementen zu Sonderelementen z.B. .media-container
+    --spacing-section: var(--spacing-24); // Abstand zwischen Abschnitten, z.B. Element zu folgender Ueberschrift im Fliesstext
+    --spacing-grid: var(--spacing-48); // Abstand zwischen Spalten im Grid, z.B. .columns
+
+    // -------------------------------------------------------------------------------------------------------------------
+    // Page Header
+    --page-header-height: 152px; // Hoehe des fixierten Headers (mobil: siehe layout/_header.scss)
+    --page-header-offset: var(--page-header-height); // Abstand, mit dem der Inhalt unter dem fixierten Header beginnt
+
+    // -------------------------------------------------------------------------------------------------------------------
+    // Container
+    --container-width-default: 940px; // max. Breite von .section__inner (zzgl. --container-spacing-x links und rechts)
+    --container-spacing-x: var(--spacing-24);
+    --container-spacing-y-none: 0;
+    --container-spacing-y-small: var(--spacing-8);
+    --container-spacing-y-medium: var(--spacing-24);
+    --container-spacing-y-large: var(--spacing-48);
+    --container-spacing-y-huge: var(--spacing-64);
+
+    // -------------------------------------------------------------------------------------------------------------------
+    // Border Radius
+    --border-radius-small: 2px;
+    --border-radius-default: 4px;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Dark Mode nach Systemeinstellung: deaktiviert, bis alle Komponenten nur noch --theme-* Farben verwenden.
+// @media (prefers-color-scheme: dark) {
+//     :root {
+//         @include theme-dark;
+//         color-scheme: dark;
+//     }
+// }

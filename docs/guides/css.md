@@ -13,11 +13,11 @@ importiert nur `application.css`.
 | `application.css` | Einstiegspunkt, importiert alle anderen Dateien | – |
 | `layers.css` | Reihenfolge der Layer | – |
 | `normalize.css` | Browser-Defaults angleichen bzw. entfernen | `normalize` |
-| `variables.css` | Design-Tokens als Custom Properties | `base` |
-| `base.css` | Styles für HTML-Elemente | `base` |
+| `variables.css` | Design-Tokens und Themes als Custom Properties | `base` |
+| `base.css` | Styles für HTML-Elemente, `[data-theme]` und der CSS-Tooltip | `base` |
 | `layout.css` | Seitenlayout (`.page`, `.page__main`) in BEM-Schreibweise | `layout` |
 | `typography.css` | Typografie-Klassen wie `.display`, `.display--layout-1` … für Überschriften | `typography` |
-| `utilities.css` | Hilfsklassen wie `.visually-hidden` | `utilities` |
+| `utilities.css` | Hilfsklassen wie `.visually-hidden`, dazu `[hidden]` | `utilities` |
 | `src/components/*/*.module.css` | Komponenten-Styles (CSS-Module) | `components` |
 
 Jede Datei schließt ihre Regeln selbst in ihren Layer ein:
@@ -65,6 +65,115 @@ normalize  <  base  <  layout  <  typography  <  components  <  utilities  <  Mo
   muss in der CSS-Datei unter `.next/static/chunks/` vor dem ersten `@layer …{`
   stehen, und dieser globale Chunk muss im HTML vor den Komponenten-Chunks
   geladen werden.
+
+## Themes
+
+**Problem:** Ein Bereich soll grau hinterlegt oder dunkel sein, und alle
+Komponenten darin sollen ihre Farben passend dazu wählen.
+
+**Vorgehen:** Das Attribut `data-theme` setzen. Alles darin übernimmt die
+`--theme-*`-Variablen aus `variables.css`, `base.css` setzt Hintergrund und
+Textfarbe:
+
+```tsx
+<div data-theme="muted">…</div>
+```
+
+**Hinweise:**
+
+- Verfügbar: `default` (weiß, gilt ohne Attribut), `muted` (grau, Karten und
+  Felder werden weiß), `dark`.
+- Komponenten verwenden nur `--theme-*`-Farben, nie die Palette
+  (`--color-*`) direkt. Bedeutung der Variablen: `docs/design/styleguide.md`.
+- Popups aus Portals hängen am Ende von `<body>`, also außerhalb jedes
+  Bereichs mit `data-theme`. Sie setzen ihr Theme deshalb selbst (Menü und
+  Popover `muted`, Dialog `default`, Toast `dark`).
+
+## Tooltip
+
+**Problem:** Ein Icon-Button oder eine Zeitangabe braucht einen kurzen
+erklärenden Text beim Überfahren oder Fokussieren.
+
+**Vorgehen:** `data-tooltip` statt `title` setzen. Die Regeln stehen in
+`base.css` und funktionieren ohne `"use client"`:
+
+```tsx
+<button aria-label="Close" data-tooltip="Close" data-tooltip-position="left">…</button>
+```
+
+**Hinweise:**
+
+- Position: Standard oben mittig, `data-tooltip-position="right|bottom|left"`,
+  am Rand zusätzlich `data-tooltip-align="start|end"`.
+- Der Tooltip ist nur sichtbar, nicht vorgelesen: Icon-Buttons brauchen
+  weiterhin `aria-label`.
+- Liegt im Layer `base`, **nicht** in `utilities`: `[data-tooltip] { position:
+  relative; }` würde dort jede Komponente überstimmen, die das Element selbst
+  positioniert (z. B. den Schließen-Button im Dialog mit `position: absolute`).
+- Funktioniert nicht auf `input`/`textarea` (kein `::after`) und wird in
+  Containern mit `overflow: hidden` abgeschnitten. Dort den Base-UI-Wrapper
+  `Tooltip` aus `src/components/` verwenden.
+
+## Elemente mit `hidden` ausblenden
+
+**Problem:** Ein Element mit eigenem `display` (z. B. `display: flex` aus
+einem CSS-Modul) bleibt trotz `hidden`-Attribut sichtbar.
+
+**Vorgehen:** Nichts tun: `utilities.css` setzt `[hidden] { display: none
+!important; }`, das gewinnt gegen alle Layer und Module.
+
+**Hinweise:**
+
+- Wer ein Element mit `hidden` doch zeigen will, entfernt das Attribut statt
+  `display` zu überschreiben.
+
+## Schrift über `next/font`
+
+**Problem:** Die Schrift soll ohne Anfrage an Google zur Laufzeit geladen
+werden, nur in den Schnitten, die das Design braucht.
+
+**Vorgehen:** `src/app/layout.tsx` lädt DM Sans über `next/font/google` (die
+Dateien lädt der Build herunter und liefert sie selbst aus). Die Variable
+`--font-family-default` wird am `<html>` gesetzt und überschreibt den
+Fallback-Wert aus `variables.css`.
+
+**Hinweise:**
+
+- Nur 400 und 500 sowie 400 kursiv. 600 und fett werden nicht verwendet.
+- Kursiv steht in einem eigenen `DM_Sans(...)`-Aufruf. Mit
+  `style: ["normal", "italic"]` in einem Aufruf antwortet der Turbopack-Dev-Server
+  auf jede Seite mit 500 („next/font/google queries have exactly one entry“),
+  der Build läuft dagegen durch. Beide Aufrufe ergeben eine gemeinsame Familie
+  „DM Sans“.
+- Ein `next/font`-Aufruf muss einer Konstante zugewiesen und verwendet werden,
+  deshalb setzt auch der Kursiv-Aufruf eine (sonst ungenutzte) Variable am
+  `<html>`.
+
+## Umwandlung gegen die Design-Referenz prüfen
+
+**Problem:** CSS aus `docs/design/source/` soll 1:1 übernommen werden, auch
+nach Stylelint-Korrekturen und der Aufteilung in Module.
+
+**Vorgehen:** Das Vergleichsskript in `.tmp/design-compare/` (nicht in Git)
+vergleicht die Deklarationen je Selektor mit
+`docs/design/reference/*.compiled.css`:
+
+```bash
+ddev exec node .tmp/design-compare/compare.mjs            # Abweichungen
+ddev exec node .tmp/design-compare/compare.mjs --verbose  # mit app-eigenen Tokens
+```
+
+**Hinweise:**
+
+- `config.json` legt fest, welche Referenzregeln (Zeilenbereiche, Selektoren)
+  und welche App-Dateien verglichen werden; je Phase erweitern.
+- Erlaubte Abweichungen mit Grund stehen in `exceptions.json` und im Plan der
+  Phase. Nicht mehr benötigte Ausnahmen meldet das Skript mit `!`.
+- Ignoriert werden `@layer`-Hüllen, Anführungszeichen in Attributselektoren
+  und die Schreibweise von `currentColor`. `inset` wird in `top/right/bottom/left`
+  zerlegt (Stylelint fasst die Longhands zusammen).
+- Node läuft nur im Container, der nur den Projektordner sieht. Deshalb liegt
+  das Skript im Projekt und nicht in einem temporären Ordner des Hosts.
 
 ## Wohin gehört ein neuer Style?
 

@@ -1,6 +1,6 @@
 .ticket-badge {
   flex: none;
-  padding: 0 var(--spacing-20);
+  padding: 0 var(--spacing-4);
   border-radius: var(--border-radius-small);
   font-size: var(--font-size-small);
   font-weight: var(--font-weight-bold);

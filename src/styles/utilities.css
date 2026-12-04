@@ -16,4 +16,9 @@
     white-space: nowrap;
     border: 0;
   }
+
+  /* hidden also applies to elements with their own display, e.g. menus and popovers. */
+  [hidden] {
+    display: none !important;
+  }
 }

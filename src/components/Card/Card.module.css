@@ -4,7 +4,7 @@
     min-width: 33%;
     display: grid;
     grid-template-columns: 1fr;
-    gap: var(--spacing-40);
+    gap: var(--spacing-12);
     border: 1.5px solid var(--color-ruler);
     border-radius: var(--border-radius-default);
   }

@@ -3,7 +3,7 @@
   .logo {
     display: flex;
     align-items: center;
-    gap: var(--spacing-40);
+    gap: var(--spacing-12);
     color: var(--color-neutral-70);
 
     /* A heading passed as text brings its own margins. */

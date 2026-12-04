@@ -32,6 +32,24 @@
 - Neue Frontend-Komponenten: Prüfe zuerst, ob es in `src/components/` schon eine passende Komponente gibt. Gibt es keine, schlage passende Base-UI-Komponenten vor.
 - Base-UI-Komponenten nie direkt in Modulen oder Seiten verwenden, sondern immer über eine eigene Wrapper-Komponente in `src/components/` — Muster in `docs/guides/base-ui.md`.
 
+## Oberfläche
+- Design-Grundlage: docs/design/ (README.md zuerst). Vor jeder UI-Änderung components.md lesen;
+  für die Umsetzung gilt docs/design/migration-notes.md.
+- Aufbau nach css.md: Tokens in src/styles/variables.css, Komponenten als CSS-Modul in
+  src/components/<Name>/ mit @layer components, Module in src/modules/ ohne Layer.
+  BEM-Namen aus components.md (styles["button--primary"]).
+- Gerenderte Struktur und ARIA wie in components.md. Abweichungen nur, wo Base UI eigenes
+  Markup erzeugt; Zustände über dessen data-*-Attribute stylen.
+- components.md Abschnitt 6 (Verhalten) gilt nicht: Dialog, Menü, Popover, Tabs über die
+  Base-UI-Wrapper.
+- Selektoren über Komponentengrenzen nicht nachbauen: className aus dem Eltern-Modul, Variante
+  als Prop oder Custom Property.
+- Modul-CSS wiederholt oder überschreibt keine Styles, die eine Komponente regelt (CSS ohne Layer
+  gewinnt immer).
+- Keine eigenen Werte, keine Inline-Styles. Neue Werte als Token nach Rückfrage.
+- Links im Button-Look über die Link-Komponente, nie über render.
+- UI-Texte englisch, kurz, ohne Erklärsätze und ohne Sichtbarkeits-Hinweise.
+
 ## Befehle
 Alle Befehle laufen im Container. Die Anwendung liegt im Projekt-Root, daher sind
 `ddev exec` und `ddev npm` hier gleichwertig — Details in `docs/guides/ddev.md`.

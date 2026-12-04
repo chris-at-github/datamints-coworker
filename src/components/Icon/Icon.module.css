@@ -1,10 +1,34 @@
 /* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
 @layer components {
-  /* Size and stroke come from custom properties, so contexts can adjust them. */
+  /*
+   * Lucide icon in the text color, rule from the design (docs/design/source/components.scss).
+   * Size and stroke are component variables with the design values as default,
+   * so a context can adjust them (e.g. Card, Logo).
+   */
   .icon {
-    flex-shrink: 0;
-    width: var(--icon-size);
-    height: var(--icon-size);
-    stroke-width: var(--icon-stroke-width);
+    flex: none;
+    width: var(--icon-size, 1.125em);
+    height: var(--icon-size, 1.125em);
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: var(--icon-stroke-width, 1.5);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .icon--spin {
+    animation: spin 0.9s linear infinite;
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .icon--spin {
+      animation: none;
+    }
   }
 }

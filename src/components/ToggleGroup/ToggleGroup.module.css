@@ -11,7 +11,7 @@
 
   .toggle-group__item {
     min-height: 37px;
-    padding: var(--spacing-20) var(--spacing-50);
+    padding: var(--spacing-4) var(--spacing-50);
     border: none;
     border-radius: var(--border-radius-small);
     background: transparent;
@@ -35,7 +35,7 @@
     }
 
     &[data-disabled] {
-      color: var(--color-neutral-50);
+      color: var(--color-neutral-600);
       cursor: not-allowed;
     }
   }

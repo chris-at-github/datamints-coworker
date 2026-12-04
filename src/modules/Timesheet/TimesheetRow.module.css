@@ -22,7 +22,7 @@
 }
 
 .timesheet-row__cell--actions {
-  padding: var(--spacing-20);
+  padding: var(--spacing-4);
 }
 
 /* The actions column shrinks to its content, so the buttons must stay on one line. */

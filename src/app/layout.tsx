@@ -1,11 +1,22 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { DM_Sans } from "next/font/google";
 import "@/styles/application.css";
 import { Sidebar } from "@/modules/Sidebar/Sidebar";
 
-// No weight given, so next/font serves Inter as a variable font.
-const inter = Inter({
+// The design uses only 400 and 500 (docs/design/styleguide.md).
+const dmSans = DM_Sans({
   variable: "--font-family-default",
+  weight: ["400", "500"],
+  subsets: ["latin"],
+});
+
+// 400 italic for emphasis in previews; adds an italic face to the same "DM Sans" family.
+// A separate call: with style ["normal", "italic"] the Turbopack dev server fails to resolve the font files.
+// Only its variable is set on <html>; styles keep using --font-family-default.
+const dmSansItalic = DM_Sans({
+  variable: "--font-family-italic",
+  weight: "400",
+  style: "italic",
   subsets: ["latin"],
 });
 
@@ -17,7 +28,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en" className={`${dmSans.variable} ${dmSansItalic.variable}`}>
       <body>
         <div className="page">
           <Sidebar />

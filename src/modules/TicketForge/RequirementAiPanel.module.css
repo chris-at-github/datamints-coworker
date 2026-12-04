@@ -2,7 +2,7 @@
 .ai-panel {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-40);
+  gap: var(--spacing-12);
   padding: var(--spacing-50);
   border: 1px solid var(--color-ruler);
   border-radius: var(--border-radius-default);
@@ -38,14 +38,14 @@
 
 /* Gray box for Claude's feedback and the original text. */
 .ai-panel__box {
-  padding: var(--spacing-40);
+  padding: var(--spacing-12);
   border-radius: var(--border-radius-small);
   background: var(--color-neutral-10);
   font-size: var(--font-size-small);
 }
 
 .ai-panel__box-title {
-  margin: 0 0 var(--spacing-20);
+  margin: 0 0 var(--spacing-4);
   color: var(--font-color-important);
   font-size: inherit;
   font-weight: var(--font-weight-medium);

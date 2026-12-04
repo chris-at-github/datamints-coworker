@@ -42,3 +42,9 @@ Thumbs.db
 
 # Temporary files, e.g. Ticket Access uploads waiting to be attached
 tmp/
+
+# Local helper scripts that stay out of the repository, e.g. the design comparison
+.tmp/
+
+# Windows: alternate data streams copied as files from downloads
+*:Zone.Identifier

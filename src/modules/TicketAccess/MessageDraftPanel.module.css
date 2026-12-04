@@ -14,7 +14,7 @@
 .message-draft__column {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-20);
+  gap: var(--spacing-4);
 }
 
 .message-draft__label {
@@ -27,7 +27,7 @@
 .message-draft__preview {
   max-height: 50vh;
   overflow: auto;
-  padding: var(--spacing-30) var(--spacing-40);
+  padding: var(--spacing-30) var(--spacing-12);
   border: 1px solid var(--color-ruler);
   border-radius: var(--border-radius-small);
   background: var(--color-base-white);
@@ -44,7 +44,7 @@
 .message-draft__recipients {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-20);
+  gap: var(--spacing-4);
 
   > p {
     margin: 0;

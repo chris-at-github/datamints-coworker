@@ -1,7 +1,7 @@
 .requirement-list {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-40);
+  gap: var(--spacing-12);
 }
 
 .requirement-list__header {
@@ -35,7 +35,7 @@
 
   th,
   td {
-    padding: var(--spacing-20) var(--spacing-30);
+    padding: var(--spacing-4) var(--spacing-30);
     border: 1px solid var(--color-ruler);
     text-align: start;
   }
@@ -58,7 +58,7 @@
 /* Small label after the title; manual requirements, the usual case, have none. */
 .requirement-list__source {
   margin-left: var(--spacing-30);
-  padding: 0 var(--spacing-20);
+  padding: 0 var(--spacing-4);
   border-radius: var(--border-radius-small);
   background: var(--color-neutral-10);
   color: var(--font-color-muted);

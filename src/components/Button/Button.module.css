@@ -5,7 +5,7 @@
     align-items: center;
     justify-content: center;
     min-height: 41px;
-    padding: var(--spacing-20) var(--spacing-60);
+    padding: var(--spacing-4) var(--spacing-60);
     border: none;
     border-radius: var(--border-radius-small);
     background: var(--color-neutral-20);
@@ -28,7 +28,7 @@
 
     &[data-disabled] {
       background: var(--color-neutral-10);
-      color: var(--color-neutral-50);
+      color: var(--color-neutral-600);
       cursor: not-allowed;
     }
   }
@@ -36,7 +36,7 @@
   /* Square icon-only button; min-width mirrors the min-height of .button. */
   .button--icon {
     min-width: 41px;
-    padding: var(--spacing-20);
+    padding: var(--spacing-4);
   }
 
   /* Icon on a transparent background, gray only on hover or focus, e.g. for

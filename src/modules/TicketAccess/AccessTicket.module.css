@@ -38,5 +38,5 @@
 .access-ticket__parent {
   display: flex;
   align-items: baseline;
-  gap: var(--spacing-20);
+  gap: var(--spacing-4);
 }

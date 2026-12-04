@@ -1,19 +1,225 @@
 /*
  * Design tokens as CSS custom properties.
  * Note: custom properties cannot be used inside media queries.
+ *
+ * Values of the design tokens come 1:1 from docs/design/source/_root.scss:
+ * level 1 palette (--color-*, raw values, not used by components directly),
+ * level 2 themes (--theme-*), level 3 component variables in the component modules.
+ * Tokens after "App tokens" are older tokens the areas still use; they go away
+ * once no module uses them anymore.
  */
 @layer base {
+  /*
+   * Themes: <div data-theme="muted"> … </div>. Everything inside takes the values of the theme,
+   * components too. Every theme sets all --theme-* variables and never the palette.
+   * "-active" applies to hover, focus-visible and pressed. Rules for the values:
+   * - --theme-neutral stands out from --theme-background AND --theme-surface,
+   *   so filled buttons stay visible on cards.
+   * - --theme-subtle is one step lighter than --theme-neutral (hover of transparent elements,
+   *   icon tiles) and also stands out from --theme-background.
+   * - --theme-field stands out from --theme-background (form fields have no border).
+   */
+
+  /* Default of the page */
+  :root,
+  [data-theme="default"] {
+    --theme-background: oklch(100% 0 0deg);
+    --theme-text: var(--color-neutral-800);
+    --theme-text-important: var(--color-neutral-900);
+    --theme-text-muted: var(--color-neutral-600);
+    --theme-text-subtle: var(--color-neutral-500);
+    --theme-ruler: var(--color-neutral-300);
+    --theme-ruler-subtle: var(--color-neutral-200);
+    --theme-outline: var(--color-neutral-700);
+    --theme-surface: var(--color-neutral-50);
+    --theme-neutral: var(--color-neutral-200);
+    --theme-neutral-active: var(--color-neutral-300);
+    --theme-subtle: var(--color-neutral-100);
+    --theme-subtle-active: var(--color-neutral-200);
+    --theme-field: var(--color-neutral-100);
+    --theme-field-active: var(--color-neutral-200);
+    --theme-border: var(--color-neutral-600);
+    --theme-border-active: var(--color-neutral-900);
+    --theme-primary: var(--color-primary-500);
+    --theme-primary-active: var(--color-primary-600);
+    --theme-primary-foreground: oklch(100% 0 0deg);
+    --theme-error: var(--color-error);
+  }
+
+  /* Gray area, cards and form fields turn white */
+  [data-theme="muted"] {
+    --theme-background: var(--color-neutral-100);
+    --theme-text: var(--color-neutral-800);
+    --theme-text-important: var(--color-neutral-900);
+    --theme-text-muted: var(--color-neutral-700);
+    --theme-text-subtle: var(--color-neutral-600);
+    --theme-ruler: var(--color-neutral-400);
+    --theme-ruler-subtle: var(--color-neutral-300);
+    --theme-outline: var(--color-neutral-700);
+    --theme-surface: oklch(100% 0 0deg);
+    --theme-neutral: var(--color-neutral-300);
+    --theme-neutral-active: var(--color-neutral-400);
+    --theme-subtle: var(--color-neutral-200);
+    --theme-subtle-active: var(--color-neutral-300);
+    --theme-field: oklch(100% 0 0deg);
+    --theme-field-active: var(--color-neutral-50);
+    --theme-border: var(--color-neutral-600);
+    --theme-border-active: var(--color-neutral-900);
+    --theme-primary: var(--color-primary-500);
+    --theme-primary-active: var(--color-primary-600);
+    --theme-primary-foreground: oklch(100% 0 0deg);
+    --theme-error: var(--color-error);
+  }
+
+  /* Dark area, neutral surfaces lighter than the surface */
+  [data-theme="dark"] {
+    --theme-background: var(--color-neutral-950);
+    --theme-text: var(--color-neutral-100);
+    --theme-text-important: oklch(100% 0 0deg);
+    --theme-text-muted: var(--color-neutral-400);
+    --theme-text-subtle: var(--color-neutral-500);
+    --theme-ruler: var(--color-neutral-800);
+    --theme-ruler-subtle: var(--color-neutral-900);
+    --theme-outline: var(--color-neutral-200);
+    --theme-surface: var(--color-neutral-900);
+    --theme-neutral: var(--color-neutral-800);
+    --theme-neutral-active: var(--color-neutral-700);
+    --theme-subtle: var(--color-neutral-900);
+    --theme-subtle-active: var(--color-neutral-800);
+    --theme-field: var(--color-neutral-900);
+    --theme-field-active: var(--color-neutral-800);
+    --theme-border: var(--color-neutral-500);
+    --theme-border-active: var(--color-neutral-200);
+    --theme-primary: var(--color-primary-500);
+    --theme-primary-active: var(--color-primary-600);
+    --theme-primary-foreground: oklch(100% 0 0deg);
+    --theme-error: var(--color-error-light);
+  }
+
+  /*
+   * Dark mode by system setting: disabled until all components only use --theme-* colors.
+   * @media (prefers-color-scheme: dark) {
+   *   :root {
+   *     (all declarations of [data-theme="dark"])
+   *     color-scheme: dark;
+   *   }
+   * }
+   */
+
   :root {
+    /*
+     * Design palette.
+     * Lightness (OKLCH) by use: 50–300 light, small steps (backgrounds, cards, controls, rulers);
+     * 400–600 medium, large steps (strong rulers, icons, muted text); 700–950 dark (text, dark backgrounds).
+     */
+    --color-neutral-50: oklch(98.5% 0.003 87deg);
+    --color-neutral-100: oklch(96.4% 0.004 87deg);
+    --color-neutral-200: oklch(93.4% 0.006 87deg);
+    --color-neutral-300: oklch(88.5% 0.008 87deg);
+    --color-neutral-400: oklch(79% 0.009 87deg);
+    --color-neutral-500: oklch(68% 0.009 87deg);
+    --color-neutral-600: oklch(56.2% 0.01 87deg);
+    --color-neutral-700: oklch(46% 0.01 87deg);
+    --color-neutral-800: oklch(37.9% 0.009 87deg);
+    --color-neutral-900: oklch(31% 0.008 87deg);
+    --color-neutral-950: oklch(24.5% 0.007 87deg);
+
+    /* Scale from #f26a1b (500), same lightness distribution as neutral, 600 slightly lighter for hover. */
+    --color-primary-50: oklch(98.5% 0.007 44.8deg);
+    --color-primary-100: oklch(96.4% 0.019 44.8deg);
+    --color-primary-200: oklch(93.4% 0.035 44.8deg);
+    --color-primary-300: oklch(88.5% 0.065 44.8deg);
+    --color-primary-400: oklch(79% 0.129 44.8deg);
+    --color-primary-500: oklch(68.2% 0.186 44.8deg);
+    --color-primary-600: oklch(61% 0.175 44.8deg);
+    --color-primary-700: oklch(46% 0.131 44.8deg);
+    --color-primary-800: oklch(37.9% 0.108 44.8deg);
+    --color-primary-900: oklch(31% 0.088 44.8deg);
+    --color-primary-950: oklch(24.5% 0.07 44.8deg);
+
+    /* Global colors, independent of the theme. Background, text, surfaces and the main action come from the themes. */
+    --color-error: oklch(53.4% 0.195 28.7deg);
+    --color-error-light: oklch(70% 0.16 28.7deg); /* error color on a dark background (theme dark) */
+
+    /*
+     * Fluid: font sizes and spacings grow between 375px and 1200px viewport width
+     * from the mobile to the desktop value (comment: mobile → desktop); fixed below and above.
+     * Formula: clamp(mobile, intercept + slope, desktop), base 16px = 1rem.
+     * Small spacings (4–16px) stay the same on all devices.
+     */
+
+    /*
+     * Fonts. Emphasis (titles, labels, badges, buttons) always uses --font-weight-semibold (500);
+     * --font-weight-bold (600) is not used in the interface.
+     * next/font in src/app/layout.tsx overrides --font-family-default with the loaded font.
+     */
+    --font-family-default: "DM Sans", arial, sans-serif;
+    --font-weight-normal: 400;
+    --font-weight-semibold: 500;
+    --font-weight-bold: 600;
+    --font-line-height: 1.7; /* body text, form fields */
+    --font-line-height-compact: 1.5; /* compact UI: small buttons, tags, extra lines, table cells, tooltips */
+    --font-size-xsmall: 0.75rem; /* 12px fixed: badges, tags, indicator, field labels, extra lines */
+    --font-size-small: clamp(0.875rem, 0.8466rem + 0.1212vw, 0.9375rem); /* 14 → 15px */
+    --font-size-default: clamp(1rem, 0.9716rem + 0.1212vw, 1.0625rem); /* 16 → 17px */
+    --font-size-large: clamp(1.125rem, 1.0682rem + 0.2424vw, 1.25rem); /* 18 → 20px */
+
+    /* Display (headings) */
+    --display-font-family: var(--font-family-default);
+    --display-font-weight: 500;
+    --display-line-height: 1.2;
+    --display-1-font-size: clamp(1.5rem, 1.3864rem + 0.4848vw, 1.75rem); /* 24 → 28px */
+    --display-2-font-size: clamp(1.1875rem, 1.1307rem + 0.2424vw, 1.3125rem); /* 19 → 21px */
+    --display-3-font-size: clamp(1.0625rem, 1.0341rem + 0.1212vw, 1.125rem); /* 17 → 18px */
+    --display-4-font-size: clamp(1.0625rem, 1.0341rem + 0.1212vw, 1.125rem); /* 17 → 18px */
+
+    /* Spacings: the name is the desktop value. */
+    --spacing-4: 0.25rem; /* 4px */
+    --spacing-8: 0.5rem; /* 8px */
+    --spacing-12: 0.75rem; /* 12px */
+    --spacing-16: 1rem; /* 16px */
+    --spacing-20: clamp(1rem, 0.8864rem + 0.4848vw, 1.25rem); /* 16 → 20px */
+    --spacing-24: clamp(1.25rem, 1.1364rem + 0.4848vw, 1.5rem); /* 20 → 24px */
+    --spacing-32: clamp(1.5rem, 1.2727rem + 0.9697vw, 2rem); /* 24 → 32px */
+    --spacing-40: clamp(2rem, 1.7727rem + 0.9697vw, 2.5rem); /* 32 → 40px */
+    --spacing-48: clamp(2.25rem, 1.9091rem + 1.4545vw, 3rem); /* 36 → 48px */
+    --spacing-56: clamp(2.5rem, 2.0455rem + 1.9394vw, 3.5rem); /* 40 → 56px */
+    --spacing-64: clamp(3rem, 2.5455rem + 1.9394vw, 4rem); /* 48 → 64px */
+    --spacing-72: clamp(3.25rem, 2.6818rem + 2.4242vw, 4.5rem); /* 52 → 72px */
+    --spacing-80: clamp(3.5rem, 2.8182rem + 2.9091vw, 5rem); /* 56 → 80px */
+    --spacing-96: clamp(4rem, 3.0909rem + 3.8788vw, 6rem); /* 64 → 96px */
+    --spacing-128: clamp(5rem, 3.6364rem + 5.8182vw, 8rem); /* 80 → 128px */
+    --spacing-heading: var(--spacing-8); /* between an element and a heading */
+    --spacing-element: var(--spacing-16); /* between elements, e.g. p + ul */
+    --spacing-block: var(--spacing-12); /* between elements and special elements, e.g. a media container */
+    --spacing-section: var(--spacing-24); /* between sections, e.g. an element and the following heading */
+    --spacing-grid: var(--spacing-48); /* between grid columns */
+
+    /* Container: the content uses the full width, with this spacing at the sides. */
+    --container-spacing-x: var(--spacing-24);
+    --container-spacing-y-none: 0;
+    --container-spacing-y-small: var(--spacing-8);
+    --container-spacing-y-medium: var(--spacing-24);
+    --container-spacing-y-large: var(--spacing-48);
+    --container-spacing-y-huge: var(--spacing-64);
+
+    /* Border radius */
+    --border-radius-small: 2px;
+    --border-radius-default: 4px;
+
+    /*
+     * App tokens, still used by the areas until their redesign phase.
+     */
+
     /* Fixed endpoints, kept outside the neutral scale so they stay pure if the grays get tinted. */
     --color-base-white: oklch(100% 0 0deg);
     --color-base-black: oklch(0% 0 0deg);
 
-    /* Neutral scale from light to dark: 95% to 23% lightness in even 9% steps, so both ends stay distinct from white and black. */
+    /* Former neutral scale from light to dark (95% to 23% lightness); 50 is now part of the design palette. */
     --color-neutral-10: oklch(95% 0 0deg);
     --color-neutral-20: oklch(86% 0 0deg);
     --color-neutral-30: oklch(77% 0 0deg);
     --color-neutral-40: oklch(68% 0 0deg);
-    --color-neutral-50: oklch(59% 0 0deg);
     --color-neutral-60: oklch(50% 0 0deg);
     --color-neutral-70: oklch(41% 0 0deg);
     --color-neutral-80: oklch(32% 0 0deg);
@@ -25,49 +231,30 @@
     --color-outline: var(--color-neutral-70);
     --color-background-active: var(--color-neutral-20);
 
-    /* Spacing */
+    /* Former spacing scale; 20, 40 and 80 are now design spacings. */
     --spacing-10: 2px;
-    --spacing-20: 4px;
     --spacing-30: 8px;
-    --spacing-40: 12px;
     --spacing-50: 16px;
     --spacing-60: 24px;
     --spacing-70: 32px;
-    --spacing-80: 48px;
     --spacing-90: 64px;
     --spacing-100: 96px;
     --spacing-110: 128px;
 
     /* Font */
-    --font-line-height: 1.6;
-    --font-size-default: 16px;
-    --font-size-small: 14px;
-    --font-size-large: 18px;
     --font-weight-default: 400;
     --font-weight-medium: 500;
-    --font-weight-bold: 700;
     --font-color-default: var(--color-neutral-70);
     --font-color-important: var(--color-base-black);
-    --font-color-muted: var(--color-neutral-50);
+    --font-color-muted: var(--color-neutral-600);
 
     /* Display */
-    --display-font-family: var(--font-family-default);
-    --display-line-height: 1.1;
-    --display-font-weight: 500;
     --display-font-size-1: 32px;
     --display-font-size-2: 24px;
     --display-font-size-3: 18px;
 
     /* Transitions */
     --transition-duration-default: 150ms;
-
-    /* Border Radius */
-    --border-radius-small: 2px;
-    --border-radius-default: 4px;
-
-    /* Icon: 1em is resolved where it is used, so icons scale with their context. */
-    --icon-size: 1em;
-    --icon-stroke-width: 2;
 
     /* Page */
     --page-max-width: 1600px;

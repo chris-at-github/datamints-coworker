@@ -1,7 +1,7 @@
 .attachment-list {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-20);
+  gap: var(--spacing-4);
 
   > p {
     margin: 0;
@@ -11,7 +11,7 @@
 .attachment-list__items {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-20);
+  gap: var(--spacing-4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -19,7 +19,7 @@
 
 .attachment-list__item {
   display: flex;
-  gap: var(--spacing-20);
+  gap: var(--spacing-4);
   align-items: center;
 }
 

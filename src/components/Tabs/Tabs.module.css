@@ -23,7 +23,7 @@
     display: flex;
     align-items: center;
     gap: var(--spacing-30);
-    padding: var(--spacing-20) var(--spacing-30);
+    padding: var(--spacing-4) var(--spacing-30);
     border: none;
     border-radius: var(--border-radius-small);
     background: transparent;

@@ -1,7 +1,7 @@
 .timesheet-new-for-date__form {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-40);
+  gap: var(--spacing-12);
 }
 
 .timesheet-new-for-date__hint {

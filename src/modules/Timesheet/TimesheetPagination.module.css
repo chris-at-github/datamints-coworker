@@ -8,11 +8,11 @@
 .timesheet-pagination__date {
   display: inline-flex;
   align-items: center;
-  gap: var(--spacing-20);
+  gap: var(--spacing-4);
 
   /* Same height as the arrow buttons next to it (see .button in Button.module.css). */
   min-height: 41px;
-  padding: var(--spacing-20) var(--spacing-30);
+  padding: var(--spacing-4) var(--spacing-30);
   border: none;
   border-radius: var(--border-radius-small);
   background: transparent;

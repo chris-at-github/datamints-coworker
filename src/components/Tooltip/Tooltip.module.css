@@ -3,7 +3,7 @@
   /* The popup is portalled to the end of <body>, outside of .page. */
   .tooltip__popup {
     max-width: min(320px, 100vw - 2 * var(--page-spacing-x));
-    padding: var(--spacing-20) var(--spacing-30);
+    padding: var(--spacing-4) var(--spacing-30);
     border-radius: var(--border-radius-small);
     background: var(--color-neutral-90);
     color: var(--color-base-white);
