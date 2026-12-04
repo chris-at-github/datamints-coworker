@@ -1,6 +1,7 @@
-import { InfoIcon } from "lucide-react";
+import { InfoIcon, RotateCcwIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Icon } from "@/components/Icon/Icon";
+import { Tag } from "@/components/Tag/Tag";
 import { Ticket, type TicketSize } from "@/components/Ticket/Ticket";
 import { TicketNumber } from "@/components/Ticket/TicketNumber";
 import type { TicketUrlTemplates } from "@/lib/odoo";
@@ -25,12 +26,14 @@ export type AccessTicketCellProps = {
   activity?: ReactNode;
   // Extra meta items, e.g. tags.
   meta?: ReactNode[];
+  // A pending request for a ticket whose release was revoked before.
+  isAskedAgain?: boolean;
   isMuted?: boolean;
 };
 
 // The ticket of a release in the ticket cell: badge, title, number (to Odoo) | project,
 // then the parent task in Odoo. An ambiguous number shows the requested number instead.
-export function AccessTicketCell({ access, templates, size, href, activity, meta = [], isMuted }: AccessTicketCellProps) {
+export function AccessTicketCell({ access, templates, size, href, activity, meta = [], isAskedAgain, isMuted }: AccessTicketCellProps) {
   const ticket = ticketOf(access);
   const titleAs = size === "large" ? "h1" : "span";
 
@@ -78,7 +81,17 @@ export function AccessTicketCell({ access, templates, size, href, activity, meta
       }
       project={ticket.context || undefined}
       activity={activity}
-      meta={[...meta, ...(parent ? [`Subtask of ${parent.title} ${parent.number}`] : [])]}
+      meta={[
+        ...(isAskedAgain
+          ? [
+              <Tag key="asked-again" variant="quiet" icon={RotateCcwIcon}>
+                Asked again, revoked earlier
+              </Tag>,
+            ]
+          : []),
+        ...meta,
+        ...(parent ? [`Subtask of ${parent.title} ${parent.number}`] : []),
+      ]}
       isMuted={isMuted}
     />
   );

@@ -63,3 +63,17 @@ export function nestAccesses(accesses: TicketAccess[]): TicketAccess[][] {
     .filter((access) => !(access.parent && ids.has(access.parent.id)))
     .map((parent) => [parent, ...accesses.filter((access) => access.parent?.id === parent.id)]);
 }
+
+// Pending requests for a ticket whose release was revoked before; the user sees that Claude Code asks again.
+export function findAskedAgain(accesses: TicketAccess[]): Set<string> {
+  const revokedTickets = accesses
+    .filter((access) => access.status === "revoked" && access.ticket)
+    .map((access) => `${access.ticket!.type}-${access.ticket!.odooId}`);
+
+  return new Set(
+    accesses
+      .filter((access) => access.status === "pending" && access.candidates.length === 1)
+      .filter((access) => revokedTickets.includes(`${access.candidates[0].type}-${access.candidates[0].odooId}`))
+      .map((access) => access.id),
+  );
+}

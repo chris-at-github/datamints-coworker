@@ -41,6 +41,8 @@ export type TicketAccessDetailProps = {
   // The open customer message draft; null without one.
   draft: MessageDraft | null;
   ticketUrlTemplates: TicketUrlTemplates;
+  // A pending request for a ticket whose release was revoked before.
+  isAskedAgain: boolean;
   // Links into Odoo per model with an "{id}" placeholder; no link without one.
   recordUrlTemplates?: Partial<Record<string, string>>;
 };
@@ -154,13 +156,13 @@ function AccessLog({ log, recordUrlTemplates }: Pick<TicketAccessDetailProps, "l
 }
 
 // One release: head with actions, key facts, the customer message draft and the log of its MCP calls.
-export function TicketAccessDetail({ access, log, draft, ticketUrlTemplates, recordUrlTemplates }: TicketAccessDetailProps) {
+export function TicketAccessDetail({ access, log, draft, ticketUrlTemplates, isAskedAgain, recordUrlTemplates }: TicketAccessDetailProps) {
   // A request revoked before it was granted counts as rejected.
   const closedLabel = access.grantedAt ? "Revoked" : "Rejected";
 
   return (
     <>
-      <AccessDetailHeader access={access} ticket={<AccessTicketCell access={access} templates={ticketUrlTemplates} size="large" />} />
+      <AccessDetailHeader access={access} ticket={<AccessTicketCell access={access} templates={ticketUrlTemplates} size="large" isAskedAgain={isAskedAgain} />} />
       <MetaList>
         <MetaListItem term="Status">
           {access.status === "revoked" ? closedLabel : <Status state={access.status}>{ACCESS_STATUS_LABELS[access.status]}</Status>}

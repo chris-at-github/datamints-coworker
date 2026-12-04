@@ -3,8 +3,9 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { readAttachmentUrlTemplate, readMessageUrlTemplate, readTicketUrlTemplates } from "@/lib/odoo";
 import { findDraft } from "@/lib/ticket-access-drafts";
-import { findAccess, findAccessLog } from "@/lib/ticket-access-repository";
+import { findAccess, findAccesses, findAccessLog } from "@/lib/ticket-access-repository";
 import type { TicketAccess } from "@/modules/TicketAccess/access";
+import { findAskedAgain } from "@/modules/TicketAccess/access-groups";
 import { TicketAccessDetail } from "@/modules/TicketAccess/TicketAccessDetail";
 
 const getTitle = (access: TicketAccess) => (access.ticket ? `${access.ticket.number} ${access.ticket.title}` : access.requestedNumber);
@@ -32,7 +33,7 @@ export default async function TicketAccessDetailPage({ params }: PageProps<"/tic
     "ir.attachment": readAttachmentUrlTemplate(),
   };
 
-  const [log, draft] = await Promise.all([findAccessLog(id), findDraft(id)]);
+  const [log, draft, accesses] = await Promise.all([findAccessLog(id), findDraft(id), findAccesses()]);
 
   return (
     <TicketAccessDetail
@@ -40,6 +41,7 @@ export default async function TicketAccessDetailPage({ params }: PageProps<"/tic
       log={log}
       draft={draft}
       ticketUrlTemplates={ticketUrlTemplates}
+      isAskedAgain={findAskedAgain(accesses).has(id)}
       recordUrlTemplates={recordUrlTemplates}
     />
   );

@@ -11,7 +11,7 @@ import { readTicketUrlTemplates } from "@/lib/odoo";
 import type { TicketAccess } from "./access";
 import { AccessActivity } from "./AccessActivity";
 import { AccessFlashProvider } from "./AccessFlash";
-import { groupAccesses, IDLE_HOURS, lastActivity, nestAccesses, splitIdle } from "./access-groups";
+import { findAskedAgain, groupAccesses, IDLE_HOURS, lastActivity, nestAccesses, splitIdle } from "./access-groups";
 import { AccessListRow } from "./AccessListRow";
 import { AccessTicketCell } from "./AccessTicketCell";
 import { NotificationPermission } from "./NotificationPermission";
@@ -21,7 +21,7 @@ export type TicketAccessListProps = {
 };
 
 // Cards of releases; a parent release and its subtasks share one card.
-function AccessCards({ accesses }: { accesses: TicketAccess[] }) {
+function AccessCards({ accesses, askedAgain }: { accesses: TicketAccess[]; askedAgain?: Set<string> }) {
   const templates = readTicketUrlTemplates();
 
   return (
@@ -43,6 +43,7 @@ function AccessCards({ accesses }: { accesses: TicketAccess[] }) {
                     size={isChild ? "small" : "default"}
                     href={`/ticket-access/${access.id}`}
                     activity={<AccessActivity access={access} />}
+                    isAskedAgain={askedAgain?.has(access.id)}
                     isMuted={access.status === "revoked"}
                   />
                 }
@@ -55,12 +56,13 @@ function AccessCards({ accesses }: { accesses: TicketAccess[] }) {
   );
 }
 
-function NeedsSection({ needs }: { needs: TicketAccess[] }) {
+// Only pending requests can be asked again.
+function NeedsSection({ needs, askedAgain }: { needs: TicketAccess[]; askedAgain: Set<string> }) {
   return (
     <ListSection heading="Needs you" count={needs.length} isCountPrimary={needs.length > 0}>
       {needs.length > 0 ? (
         <ListSectionPanel>
-          <AccessCards accesses={needs} />
+          <AccessCards accesses={needs} askedAgain={askedAgain} />
         </ListSectionPanel>
       ) : (
         <EmptyState icon={InboxIcon}>
@@ -119,6 +121,7 @@ function RevokedSection({ revoked, isTight }: { revoked: TicketAccess[]; isTight
 // filtered by tabs. The panels are rendered here on the server; the tabs only switch them.
 export function TicketAccessList({ accesses }: TicketAccessListProps) {
   const { needs, allActive, active, revoked } = groupAccesses(accesses);
+  const askedAgain = findAskedAgain(accesses);
 
   return (
     <AccessFlashProvider>
@@ -139,12 +142,12 @@ export function TicketAccessList({ accesses }: TicketAccessListProps) {
           </Tabs.List>
         </Tabs.Toolbar>
         <Tabs.Panel value="all">
-          <NeedsSection needs={needs} />
+          <NeedsSection needs={needs} askedAgain={askedAgain} />
           <ActiveSection accesses={active} />
           <RevokedSection revoked={revoked} isTight />
         </Tabs.Panel>
         <Tabs.Panel value="needs">
-          <NeedsSection needs={needs} />
+          <NeedsSection needs={needs} askedAgain={askedAgain} />
         </Tabs.Panel>
         <Tabs.Panel value="active">
           <ActiveSection accesses={allActive} />
