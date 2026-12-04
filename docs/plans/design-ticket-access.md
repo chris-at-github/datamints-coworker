@@ -77,7 +77,7 @@ Taken while planning:
 - [x] Function: ambiguous number with choice cards and one Grant button
 - [x] Function: revoke with an inline confirmation ("Revoke?", resets after 3 s)
 - [x] Function: toasts after the actions, flash of a granted row
-- [ ] Function: composer with one Reload, note "To send: …" / "Unsaved changes", invalid state of
+- [x] Function: composer with one Reload, note "To send: …" / "Unsaved changes", invalid state of
       the message field
 - [ ] Function: log entries "Release granted" and "Release revoked"
 - [ ] Function: tag "Asked again, revoked earlier"

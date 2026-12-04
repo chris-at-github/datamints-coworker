@@ -3,7 +3,7 @@
 import { RefreshCwIcon, SendIcon, Trash2Icon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ActionBar, ActionBarSpacer } from "@/components/ActionBar/ActionBar";
+import { ActionBar, ActionBarNote, ActionBarSpacer } from "@/components/ActionBar/ActionBar";
 import { Alert } from "@/components/Alert/Alert";
 import { AlertDialog } from "@/components/AlertDialog";
 import { Button } from "@/components/Button";
@@ -155,6 +155,14 @@ export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
   // Chosen files gone from Odoo block sending until they are removed.
   const hasMissingAttachments = findMissingIds(chosenIds, attachments).length > 0;
   const isLoadingOdoo = isLoadingRecipients || isLoadingAttachments || isLoadingStages;
+  // What keeps the draft from being sent, shown next to the buttons.
+  const blockers = [
+    problem !== null && "fix the message format",
+    recipients?.length === 0 && "add recipients in Odoo",
+    hasMissingAttachments && "remove the missing file",
+    isLoadingOdoo && "wait until loading finished",
+  ].filter(Boolean);
+  const note = blockers.length > 0 ? `To send: ${blockers.join(", ")}.` : isDirty ? "Unsaved changes" : "";
 
   async function run(action: () => Promise<void>) {
     setIsBusy(true);
@@ -238,7 +246,7 @@ export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
         </ComposerHeader>
         <Composer>
           <ComposerColumns>
-            <Field>
+            <Field invalid={problem !== null}>
               <Field.Label>Message</Field.Label>
               <Field.Textarea
                 rows={12}
@@ -313,6 +321,7 @@ export function MessageDraftPanel({ accessId, draft }: MessageDraftPanelProps) {
             <Button onClick={() => void save()} disabled={isBusy || !isDirty || problem !== null}>
               Save
             </Button>
+            <ActionBarNote>{note}</ActionBarNote>
             <ActionBarSpacer />
             <AlertDialog>
               <AlertDialog.Trigger render={<Button variant="ghost" icon={Trash2Icon} />} disabled={isBusy}>
