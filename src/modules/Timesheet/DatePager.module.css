@@ -1,0 +1,53 @@
+/*
+ * Date pager of the timesheet (design: .date-pager, components.md §5.1): the date is the page
+ * title; left the newer page, right the older one; the date opens the list of all pages.
+ */
+.date-pager {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-4);
+}
+
+.date-pager__current {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-8);
+  padding: var(--spacing-4) var(--spacing-8);
+  border: 0;
+  border-radius: var(--border-radius-default);
+  background: transparent;
+  color: var(--theme-text-important);
+  font: inherit;
+  font-size: var(--display-1-font-size);
+  font-weight: var(--display-font-weight);
+  line-height: var(--display-line-height);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.date-pager__current:hover,
+.date-pager__current[data-popup-open] {
+  background: var(--theme-subtle);
+}
+
+.date-pager__weekday {
+  color: var(--theme-text-muted);
+}
+
+/* Design: .date-pager__current .icon. */
+.date-pager__current svg {
+  width: 0.7em;
+  height: 0.7em;
+  color: var(--theme-text-muted);
+}
+
+@media (width <= 60rem) {
+  .date-pager {
+    flex-wrap: wrap;
+  }
+
+  .date-pager__current {
+    padding-inline: var(--spacing-4);
+    font-size: var(--display-2-font-size);
+  }
+}

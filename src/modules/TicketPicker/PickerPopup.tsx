@@ -67,7 +67,19 @@ function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
   options[Math.min(options.length - 1, Math.max(0, index + (event.key === "ArrowDown" ? 1 : -1)))].focus();
 }
 
-export type PickerPopupProps = {
+// The popup of the dialog. Base UI mounts its children only while the dialog is open, so the
+// pickers keep their state inside it and every opening starts fresh.
+export function PickerPopup({ children }: { children: ReactNode }) {
+  const popupRef = useRef<HTMLDivElement>(null);
+
+  return (
+    <Dialog.Popup ref={popupRef} initialFocus={() => findPickerFocus(popupRef.current) ?? true}>
+      {children}
+    </Dialog.Popup>
+  );
+}
+
+export type PickerBodyProps = {
   title: string;
   // NavigationGroups with variant="picker".
   navigation: ReactNode;
@@ -80,13 +92,10 @@ export type PickerPopupProps = {
   onKeyDownCapture?: (event: KeyboardEvent<HTMLDivElement>) => void;
 };
 
-// The dialog of the Ticket Picker: navigation on the left, the chosen list on the right.
-// Goes inside a Dialog; Base UI mounts it only while open, so every opening starts fresh.
-export function PickerPopup({ title, navigation, children, error, isStoring, onRemove, onKeyDownCapture }: PickerPopupProps) {
-  const popupRef = useRef<HTMLDivElement>(null);
-
+// The content of the picker dialog: navigation on the left, the chosen list on the right.
+export function PickerBody({ title, navigation, children, error, isStoring, onRemove, onKeyDownCapture }: PickerBodyProps) {
   return (
-    <Dialog.Popup ref={popupRef} initialFocus={() => findPickerFocus(popupRef.current) ?? true}>
+    <>
       <Dialog.Header>
         <Dialog.Title>{title}</Dialog.Title>
         <Dialog.Close />
@@ -108,6 +117,6 @@ export function PickerPopup({ title, navigation, children, error, isStoring, onR
           </Button>
         </Dialog.Footer>
       )}
-    </Dialog.Popup>
+    </>
   );
 }

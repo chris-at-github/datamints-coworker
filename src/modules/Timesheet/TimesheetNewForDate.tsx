@@ -1,12 +1,11 @@
 "use client";
 
-import { ChevronDownIcon } from "lucide-react";
+import { ChevronDownIcon, PlusIcon } from "lucide-react";
 import { type FormEvent, useRef, useState } from "react";
 import { Button } from "@/components/Button";
 import { Field } from "@/components/Field";
 import { Popover } from "@/components/Popover";
 import { formatDate } from "@/lib/date";
-import styles from "./TimesheetNewForDate.module.css";
 
 export type TimesheetNewForDateProps = {
   onCreate: (date: string) => void;
@@ -16,16 +15,18 @@ export type TimesheetNewForDateProps = {
 // is used, so the calendar looks like the browser's; future days are not allowed.
 export function TimesheetNewForDate({ onCreate }: TimesheetNewForDateProps) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [date, setDate] = useState("");
   // Taken when the popover opens, so a page left open overnight allows the new day.
   const [today, setToday] = useState(() => formatDate(new Date()));
+  const [date, setDate] = useState(today);
   // "YYYY-MM-DD" compares like a date; the max attribute is not enforced on typed values.
   const isValid = date !== "" && date <= today;
 
   function handleOpenChange(open: boolean) {
     if (open) {
-      setToday(formatDate(new Date()));
-      setDate("");
+      const current = formatDate(new Date());
+
+      setToday(current);
+      setDate(current);
     }
   }
 
@@ -39,26 +40,35 @@ export function TimesheetNewForDate({ onCreate }: TimesheetNewForDateProps) {
 
   return (
     <Popover onOpenChange={handleOpenChange}>
-      <Popover.Trigger render={<Button.Icon icon={ChevronDownIcon} aria-label="New page for a date" />} />
+      <Popover.Trigger
+        render={
+          <Button.Icon
+            icon={ChevronDownIcon}
+            aria-label="New page for a date"
+            data-tooltip="New page for a date"
+            data-tooltip-align="end"
+          />
+        }
+      />
       <Popover.Popup align="end" initialFocus={inputRef}>
-        <Popover.Title>New page for a date</Popover.Title>
-        <form className={styles["timesheet-new-for-date__form"]} onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit}>
           <Field>
-            <Field.Label>Date</Field.Label>
+            <Field.Label>Page for a date</Field.Label>
+            <Field.Hint>An existing page of this date opens instead.</Field.Hint>
             <Field.Control
               ref={inputRef}
               type="date"
               max={today}
+              required
               value={date}
               onChange={(event) => setDate(event.currentTarget.value)}
             />
           </Field>
-          <p className={styles["timesheet-new-for-date__hint"]}>An existing page of this date is opened instead.</p>
-          <div>
-            <Button type="submit" disabled={!isValid}>
+          <Popover.Footer>
+            <Button type="submit" size="small" variant="primary" icon={PlusIcon} disabled={!isValid}>
               Create
             </Button>
-          </div>
+          </Popover.Footer>
         </form>
       </Popover.Popup>
     </Popover>

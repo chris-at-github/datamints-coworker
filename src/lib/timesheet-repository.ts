@@ -1,14 +1,16 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import type {
-  PageSummary,
-  Ticket,
-  TicketType,
-  TimesheetEntry,
-  TimesheetNeighbors,
-  TimesheetPageData,
-  TimesheetPageResult,
-  TimesheetValues,
+import {
+  getTotals,
+  isEntryEmpty,
+  type PageSummary,
+  type Ticket,
+  type TicketType,
+  type TimesheetEntry,
+  type TimesheetNeighbors,
+  type TimesheetPageData,
+  type TimesheetPageResult,
+  type TimesheetValues,
 } from "@/modules/Timesheet/entries";
 
 // Highest date first; pages on the same day are told apart by creation time.
@@ -46,6 +48,34 @@ function toEntry({ ticketId, ticket, ...values }: EntryRow): TimesheetEntry {
   return { ...values, ticketId: ticketId ?? "", ticket: ticket && toTicket(ticket) };
 }
 
+// The values of the entries a page summary is counted from.
+const SUMMARY_SELECT = {
+  id: true,
+  date: true,
+  entries: {
+    where: { deletedAt: null },
+    select: {
+      startTime: true,
+      endTime: true,
+      duration: true,
+      ticketId: true,
+      bookingText: true,
+      bookingTextInternal: true,
+      bookingTextReviewed: true,
+    },
+  },
+} as const;
+
+type SummaryRow = Prisma.TimesheetPageGetPayload<{ select: typeof SUMMARY_SELECT }>;
+
+function toPageSummary({ id, date, entries }: SummaryRow): PageSummary {
+  const filled = entries
+    .map(({ ticketId, ...values }) => ({ ...values, ticketId: ticketId ?? "" }))
+    .filter((entry) => !isEntryEmpty(entry));
+
+  return { id, date, entryCount: filled.length, duration: getTotals(filled).duration };
+}
+
 // Shapes database rows like the API response: entries in row order.
 // createdAt is only needed to find the neighbours and is removed afterwards.
 const PAGE_SELECT = {
@@ -53,18 +83,30 @@ const PAGE_SELECT = {
   date: true,
   createdAt: true,
   archivedAt: true,
-  entries: { orderBy: { sorting: "asc" }, ...ENTRY_QUERY },
+  entries: { where: { deletedAt: null }, orderBy: { sorting: "asc" }, ...ENTRY_QUERY },
 } as const;
 
 type PageRow = Prisma.TimesheetPageGetPayload<{ select: typeof PAGE_SELECT }>;
 
+// How long a deleted entry can be restored.
+const RESTORE_MS = 24 * 60 * 60 * 1000;
+
+// Removes entries deleted more than a day ago; runs whenever a page loads.
+async function purgeDeletedEntries(): Promise<void> {
+  await prisma.timesheetEntry.deleteMany({ where: { deletedAt: { lt: new Date(Date.now() - RESTORE_MS) } } });
+}
+
 export async function findLatestPage(): Promise<TimesheetPageResult | null> {
+  await purgeDeletedEntries();
+
   const page = await prisma.timesheetPage.findFirst({ where: NOT_ARCHIVED, orderBy: LATEST_FIRST, select: PAGE_SELECT });
 
   return page && withNavigation(page);
 }
 
 export async function findPage(id: string): Promise<TimesheetPageResult | null> {
+  await purgeDeletedEntries();
+
   const page = await prisma.timesheetPage.findUnique({ where: { id }, select: PAGE_SELECT });
 
   return page && withNavigation(page);
@@ -87,11 +129,11 @@ async function withNavigation({ createdAt, archivedAt, entries, ...pageValues }:
   const page: TimesheetPageData = { ...pageValues, archived: archivedAt !== null, entries: entries.map(toEntry) };
   const [neighbors, pages] = await Promise.all([
     findNeighbors(page.date, createdAt),
-    prisma.timesheetPage.findMany({ where: NOT_ARCHIVED, orderBy: LATEST_FIRST, select: { id: true, date: true } }),
+    prisma.timesheetPage.findMany({ where: NOT_ARCHIVED, orderBy: LATEST_FIRST, select: SUMMARY_SELECT }),
   ]);
 
   // Without any other page, the page itself counts as the latest one.
-  return { page, neighbors, latestDate: pages[0]?.date ?? page.date, pages };
+  return { page, neighbors, latestDate: pages[0]?.date ?? page.date, pages: pages.map(toPageSummary) };
 }
 
 // Same order as LATEST_FIRST: by date, then by creation time.
@@ -132,68 +174,20 @@ export async function setPageArchived(id: string, archived: boolean): Promise<bo
 }
 
 // Newest first, like the pagination; only pages of sinceDate ("YYYY-MM-DD") or later.
-export function findPageSummarys(sinceDate: string): Promise<PageSummary[]> {
-  return prisma.timesheetPage.findMany({
+export async function findArchivedPageSummaries(sinceDate: string): Promise<PageSummary[]> {
+  const pages = await prisma.timesheetPage.findMany({
     where: { archivedAt: { not: null }, date: { gte: sinceDate } },
     orderBy: LATEST_FIRST,
-    select: { id: true, date: true },
+    select: SUMMARY_SELECT,
   });
+
+  return pages.map(toPageSummary);
 }
 
 export async function findPageDate(id: string): Promise<string | null> {
   const page = await prisma.timesheetPage.findUnique({ where: { id }, select: { date: true } });
 
   return page?.date ?? null;
-}
-
-export type TimesheetEntryResult = {
-  entry: TimesheetEntry;
-  date: string;
-  // Position in the table, counted from 1 in row order.
-  rowNumber: number;
-  // Number of entries on the page.
-  entryCount: number;
-  // Ids of the rows above and below, null at the ends.
-  previousId: string | null;
-  nextId: string | null;
-};
-
-// Returns null if the entry does not exist or belongs to another page.
-export async function findEntry(pageId: string, id: string): Promise<TimesheetEntryResult | null> {
-  const entry = await prisma.timesheetEntry.findFirst({
-    where: { id, pageId },
-    ...ENTRY_QUERY,
-    include: { ...ENTRY_QUERY.include, page: { select: { date: true } } },
-  });
-
-  if (!entry) {
-    return null;
-  }
-
-  const { page, ...values } = entry;
-  const [rowsBefore, entryCount, previous, next] = await Promise.all([
-    prisma.timesheetEntry.count({ where: { pageId, sorting: { lt: entry.sorting } } }),
-    prisma.timesheetEntry.count({ where: { pageId } }),
-    prisma.timesheetEntry.findFirst({
-      where: { pageId, sorting: { lt: entry.sorting } },
-      orderBy: { sorting: "desc" },
-      select: { id: true },
-    }),
-    prisma.timesheetEntry.findFirst({
-      where: { pageId, sorting: { gt: entry.sorting } },
-      orderBy: { sorting: "asc" },
-      select: { id: true },
-    }),
-  ]);
-
-  return {
-    entry: toEntry(values),
-    date: page.date,
-    rowNumber: rowsBefore + 1,
-    entryCount,
-    previousId: previous?.id ?? null,
-    nextId: next?.id ?? null,
-  };
 }
 
 export type EntryInput = {
@@ -224,15 +218,22 @@ export async function saveEntry(id: string, { pageId, sorting, values }: EntryIn
   );
 }
 
-// Deleting a missing entry is not an error, so repeated deletes are harmless.
+// Marks the entry as deleted; a missing entry is not an error, so repeated deletes are harmless.
 export async function deleteEntry(id: string): Promise<void> {
-  await prisma.timesheetEntry.deleteMany({ where: { id } });
+  await prisma.timesheetEntry.updateMany({ where: { id, deletedAt: null }, data: { deletedAt: new Date() } });
+}
+
+// Brings a deleted entry back ("Undo"); returns null if it does not exist anymore.
+export async function restoreEntry(id: string): Promise<TimesheetEntry | null> {
+  const { count } = await prisma.timesheetEntry.updateMany({ where: { id }, data: { deletedAt: null } });
+
+  return count > 0 ? toEntry(await prisma.timesheetEntry.findUniqueOrThrow({ where: { id }, ...ENTRY_QUERY })) : null;
 }
 
 // Loads an entry together with the date of its page, without knowing the page.
 export async function findEntryWithDate(id: string): Promise<{ entry: TimesheetEntry; date: string } | null> {
   const entry = await prisma.timesheetEntry.findUnique({
-    where: { id },
+    where: { id, deletedAt: null },
     ...ENTRY_QUERY,
     include: { ...ENTRY_QUERY.include, page: { select: { date: true } } },
   });
@@ -249,7 +250,7 @@ export async function findEntryWithDate(id: string): Promise<{ entry: TimesheetE
 // The entry with what a transfer needs: the page date and the ticket's Odoo data.
 export async function findEntryForTransfer(id: string) {
   const entry = await prisma.timesheetEntry.findUnique({
-    where: { id },
+    where: { id, deletedAt: null },
     ...ENTRY_QUERY,
     include: {
       page: { select: { date: true } },

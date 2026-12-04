@@ -3,8 +3,11 @@ import { reviewEntry } from "./api";
 import { getBookingTextField, needsReview, type TimesheetEntry } from "./entries";
 
 export type ReviewRunResult = {
-  // E.g. "4 reviewed, 1 skipped (unchanged), 1 failed, 2 cancelled".
-  message: string;
+  // E.g. "4 reviewed".
+  title: string;
+  // E.g. "1 skipped (unchanged), 1 failed, 2 cancelled"; empty if there is nothing to add.
+  description: string;
+  hasFailed: boolean;
   // Failed and cancelled entries, to select them again for another run.
   retryIds: string[];
 };
@@ -12,7 +15,8 @@ export type ReviewRunResult = {
 // Reviews entries one after another; cancel stops before the next entry, the
 // running request still finishes. onReviewed gets every reviewed entry.
 export function useReviewRun(onReviewed: (entry: TimesheetEntry) => void) {
-  const [progress, setProgress] = useState<{ current: number; total: number } | null>(null);
+  // entryId: the entry under review, for the spinner in its row.
+  const [progress, setProgress] = useState<{ current: number; total: number; entryId: string } | null>(null);
   const isCancelledRef = useRef(false);
 
   async function run(entries: TimesheetEntry[]): Promise<ReviewRunResult> {
@@ -32,7 +36,7 @@ export function useReviewRun(onReviewed: (entry: TimesheetEntry) => void) {
         break;
       }
 
-      setProgress({ current: index + 1, total: pending.length });
+      setProgress({ current: index + 1, total: pending.length, entryId: entry.id });
 
       try {
         onReviewed(await reviewEntry(entry.id));
@@ -49,7 +53,7 @@ export function useReviewRun(onReviewed: (entry: TimesheetEntry) => void) {
       unchanged > 0 ? `${unchanged} unchanged` : "",
       withoutText.length > 0 ? `${withoutText.length} without booking text` : "",
     ].filter(Boolean);
-    const parts = [`${reviewedCount} reviewed`];
+    const parts: string[] = [];
 
     if (skipped.length > 0) {
       parts.push(`${unchanged + withoutText.length} skipped (${skipped.join(", ")})`);
@@ -63,7 +67,12 @@ export function useReviewRun(onReviewed: (entry: TimesheetEntry) => void) {
       parts.push(`${cancelledIds.length} cancelled`);
     }
 
-    return { message: parts.join(", "), retryIds: [...failedIds, ...cancelledIds] };
+    return {
+      title: `${reviewedCount} reviewed`,
+      description: parts.join(", "),
+      hasFailed: failedIds.length > 0,
+      retryIds: [...failedIds, ...cancelledIds],
+    };
   }
 
   function cancel() {

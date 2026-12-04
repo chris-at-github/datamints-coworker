@@ -42,6 +42,8 @@ model TimesheetEntry {
   odooTimesheetId     Int?
   transferredValues   String        @default("")
   transferError       String        @default("")
+  // Set on delete, so "Undo" can restore the entry; removed for good a day later.
+  deletedAt           DateTime?
 
   @@index([pageId, sorting])
 }

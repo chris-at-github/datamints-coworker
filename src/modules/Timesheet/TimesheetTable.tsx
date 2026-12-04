@@ -1,88 +1,108 @@
-import type { MouseEvent } from "react";
+import { PlusIcon } from "lucide-react";
+import type { KeyboardEvent } from "react";
+import { Button } from "@/components/Button";
 import { Checkbox } from "@/components/Checkbox/Checkbox";
-import { mergeClassName } from "@/lib/class-names";
+import { formatDayLabel } from "@/lib/date";
 import { getTotals, type Ticket, type TimesheetEntry, type TimesheetField } from "./entries";
 import { TimesheetRow } from "./TimesheetRow";
-import styles from "./TimesheetTable.module.css";
+import styles from "./TimeSheet.module.css";
 
 export type TimesheetTableProps = {
-  pageId: string;
-  // Date of the page, for the status.
+  // Date of the page, for the status and the label.
   date: string;
+  // The shown entries; a filter hides the total and "Add rows".
   entries: TimesheetEntry[];
+  isFiltered: boolean;
   selectedIds: ReadonlySet<string>;
+  flashIds: ReadonlySet<string>;
+  // The rows a run works on, with "Reviewing" or "Transferring".
+  runningIds: ReadonlySet<string>;
+  runningLabel: string;
   onSelectionChange: (selectedIds: Set<string>) => void;
-  onChange: (index: number, field: TimesheetField, value: string) => void;
-  onBlur: (index: number, field: TimesheetField) => void;
-  onTicketSave: (index: number, ticket: Ticket | null) => void;
-  onDelete: (index: number) => void;
-  // Click on the edit link of a row; may wait for pending saves before navigating.
-  onEdit: (event: MouseEvent<HTMLAnchorElement>, href: string) => void;
+  onChange: (entryId: string, field: TimesheetField, value: string) => void;
+  onBlur: (entryId: string, field: TimesheetField) => void;
+  onTicketSave: (entryId: string, ticket: Ticket | null) => void;
+  onDelete: (entryId: string) => void;
+  // Opens the detail dialog of a row.
+  onOpen: (entryId: string) => void;
+  onAddRows: () => void;
+  isBusy: boolean;
 };
 
+// The time sheet grid: rows as cards in the grey panel, the total and "Add rows" below.
 export function TimesheetTable({
-  pageId,
   date,
   entries,
+  isFiltered,
   selectedIds,
+  flashIds,
+  runningIds,
+  runningLabel,
   onSelectionChange,
   onChange,
   onBlur,
   onTicketSave,
   onDelete,
-  onEdit,
+  onOpen,
+  onAddRows,
+  isBusy,
 }: TimesheetTableProps) {
-  const narrowHeadClassName = mergeClassName(styles["timesheet-table__head"], styles["timesheet-table__head--narrow"]);
   const selectedCount = entries.filter((entry) => selectedIds.has(entry.id)).length;
   const totals = getTotals(entries);
 
-  function handleSelectedChange(entryId: string, isSelected: boolean) {
+  // "Select all" takes the shown rows; a selection in another tab stays.
+  function handleSelectedChange(entryIds: string[], isSelected: boolean) {
     const nextIds = new Set(selectedIds);
 
-    if (isSelected) {
-      nextIds.add(entryId);
-    } else {
-      nextIds.delete(entryId);
-    }
-
+    entryIds.forEach((entryId) => (isSelected ? nextIds.add(entryId) : nextIds.delete(entryId)));
     onSelectionChange(nextIds);
   }
 
+  // Enter and the arrow keys move a time field to the same field of the next or previous row;
+  // in the booking text Enter stays a line break.
+  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const field = (event.target as HTMLElement).dataset.field;
+    const step = event.key === "Enter" || event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+
+    if ((field !== "startTime" && field !== "endTime") || step === 0 || event.shiftKey || event.altKey) {
+      return;
+    }
+
+    const fields = [...event.currentTarget.querySelectorAll<HTMLElement>(`[data-field="${field}"]`)];
+
+    event.preventDefault();
+    fields[fields.indexOf(event.target as HTMLElement) + step]?.focus();
+  }
+
   return (
-    <table className={styles["timesheet-table"]}>
-      <thead>
-        <tr>
-          <th scope="col" className={narrowHeadClassName}>
+    <>
+      <div
+        className={styles["time-sheet"]}
+        role="table"
+        aria-label={`Bookings of ${formatDayLabel(date)}`}
+        onKeyDown={handleKeyDown}
+      >
+        <div className={styles["time-sheet__head"]} role="row">
+          <span className={styles["time-sheet__cell--select"]} role="columnheader">
             <Checkbox
               checked={entries.length > 0 && selectedCount === entries.length}
               indeterminate={selectedCount > 0 && selectedCount < entries.length}
-              onCheckedChange={(isChecked) => onSelectionChange(new Set(isChecked ? entries.map((entry) => entry.id) : []))}
+              onCheckedChange={(isChecked) => handleSelectedChange(entries.map((entry) => entry.id), isChecked)}
               aria-label="Select all rows"
             />
-          </th>
-          <th scope="col" className={narrowHeadClassName}>
-            Start
-          </th>
-          <th scope="col" className={narrowHeadClassName}>
-            End
-          </th>
-          <th scope="col" className={narrowHeadClassName}>
-            Duration
-          </th>
-          <th scope="col" className={narrowHeadClassName}>
-            Ticket
-          </th>
-          <th scope="col" className={styles["timesheet-table__head"]}>
-            Booking text
-          </th>
-          <th scope="col" className={narrowHeadClassName}>
-            Status
-          </th>
-          {/* Row actions; intentionally without a heading. */}
-          <th scope="col" className={narrowHeadClassName} />
-        </tr>
-      </thead>
-      <tbody>
+          </span>
+          <span role="columnheader">Start</span>
+          <span role="columnheader">End</span>
+          <span role="columnheader">Time</span>
+          <span role="columnheader">Ticket</span>
+          <span role="columnheader">Booking text</span>
+          <span role="columnheader">
+            <span className="visually-hidden">Status</span>
+          </span>
+          <span role="columnheader">
+            <span className="visually-hidden">Actions</span>
+          </span>
+        </div>
         {entries.map((entry, index) => (
           <TimesheetRow
             key={entry.id}
@@ -90,27 +110,37 @@ export function TimesheetTable({
             rowNumber={index + 1}
             date={date}
             isSelected={selectedIds.has(entry.id)}
-            onSelectedChange={(isSelected) => handleSelectedChange(entry.id, isSelected)}
-            editHref={`/timesheet/${pageId}/entries/${entry.id}`}
-            onChange={(field, value) => onChange(index, field, value)}
-            onBlur={(field) => onBlur(index, field)}
-            onTicketSave={(ticket) => onTicketSave(index, ticket)}
-            onDelete={() => onDelete(index)}
-            onEdit={onEdit}
+            isFlashing={flashIds.has(entry.id)}
+            runningLabel={runningIds.has(entry.id) ? runningLabel : null}
+            onSelectedChange={(isSelected) => handleSelectedChange([entry.id], isSelected)}
+            onChange={(field, value) => onChange(entry.id, field, value)}
+            onBlur={(field) => onBlur(entry.id, field)}
+            onTicketSave={(ticket) => onTicketSave(entry.id, ticket)}
+            onDelete={() => onDelete(entry.id)}
+            onOpen={() => onOpen(entry.id)}
           />
         ))}
-      </tbody>
-      <tfoot>
-        <tr>
-          <th scope="row" className={styles["timesheet-table__total"]}>
-            <span className="visually-hidden">Total</span>
-          </th>
-          <td className={styles["timesheet-table__total"]}>{totals.startTime}</td>
-          <td className={styles["timesheet-table__total"]}>{totals.endTime}</td>
-          <td className={styles["timesheet-table__total"]}>{totals.duration}</td>
-          <td className={styles["timesheet-table__total"]} colSpan={4} />
-        </tr>
-      </tfoot>
-    </table>
+        {!isFiltered && (
+          <div className={styles["time-sheet__total"]} role="row">
+            <span role="cell" />
+            <span role="cell">{totals.startTime}</span>
+            <span role="cell">{totals.endTime}</span>
+            <span role="cell">
+              <strong>{totals.duration}</strong>
+            </span>
+            <span className={styles["time-sheet__total-label"]} role="cell">
+              Total, breaks not counted
+            </span>
+          </div>
+        )}
+      </div>
+      {!isFiltered && (
+        <div className={styles["time-sheet__footer"]}>
+          <Button variant="ghost" size="small" icon={PlusIcon} disabled={isBusy} onClick={onAddRows}>
+            Add rows
+          </Button>
+        </div>
+      )}
+    </>
   );
 }

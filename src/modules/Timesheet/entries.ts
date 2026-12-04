@@ -84,9 +84,15 @@ export type TimesheetPageData = {
 };
 
 // A page in a list, e.g. the date dropdown or the archived pages.
+// The dialog "Archived pages" lists the pages of this many days.
+export const ARCHIVE_LISTED_DAYS = 90;
+
 export type PageSummary = {
   id: string;
   date: string;
+  // Filled entries and their booked time as "HH:MM", e.g. for the page menu.
+  entryCount: number;
+  duration: string;
 };
 
 // Ids of the pages before and after a page; null at the edges.
@@ -134,7 +140,7 @@ export function getNextSorting(entries: TimesheetEntry[]): number {
 }
 
 // A duration of "00:00" remains after clearing start or end time, so it counts as empty.
-export function isEntryEmpty(entry: TimesheetEntry): boolean {
+export function isEntryEmpty(entry: TimesheetValues): boolean {
   return TIMESHEET_FIELDS.every((field) => entry[field] === "" || (field === "duration" && entry[field] === "00:00"));
 }
 
@@ -193,17 +199,18 @@ export function getTransferValues(entry: TimesheetValues, date: string): string 
   });
 }
 
+// What an entry lacks for a transfer, empty if it can be transferred.
+export function getTransferGaps(entry: TimesheetValues): string[] {
+  return [
+    entry.ticketId === "" ? "No ticket" : "",
+    parseTime(entry.duration) ? "" : "No duration",
+    entry[getBookingTextField(entry)].trim() === "" ? "No booking text" : "",
+  ].filter(Boolean);
+}
+
 // Why an entry cannot be transferred, or null if it can.
 export function getTransferBlocker(entry: TimesheetValues): string | null {
-  if (entry.ticketId === "") {
-    return "No ticket";
-  }
-
-  if (!parseTime(entry.duration)) {
-    return "No duration";
-  }
-
-  return entry[getBookingTextField(entry)].trim() === "" ? "No booking text" : null;
+  return getTransferGaps(entry)[0] ?? null;
 }
 
 // A failed transfer wins, so the message stays visible until a transfer works.

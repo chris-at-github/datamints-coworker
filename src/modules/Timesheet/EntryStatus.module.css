@@ -1,0 +1,17 @@
+/* Status of an entry (design: .entry-status): icon with tooltip; only errors have a color. */
+.entry-status {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: var(--border-radius-default);
+  color: var(--theme-text-muted);
+}
+
+/* Design: .entry-status .icon. */
+.entry-status svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.entry-status--error {
+  color: var(--theme-error);
+}

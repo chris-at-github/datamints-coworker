@@ -1,6 +1,7 @@
 import { formatDate } from "@/lib/date";
 import {
   createEmptyEntries,
+  type PageSummary,
   type TimesheetEntry,
   type TimesheetPageData,
   type TimesheetPageResult,
@@ -77,6 +78,15 @@ export async function deleteEntry(id: string): Promise<void> {
   }
 }
 
+// Brings a deleted entry back, e.g. after "Undo".
+export async function restoreEntry(id: string): Promise<TimesheetEntry> {
+  const { entry } = await request<{ entry: TimesheetEntry }>(`/api/timesheet-entries/${encodeURIComponent(id)}/restore`, {
+    method: "POST",
+  });
+
+  return entry;
+}
+
 // Archives or restores a page; the server refuses to archive today's page.
 export async function setPageArchived(id: string, archived: boolean): Promise<void> {
   await request(`/api/timesheet-pages/${encodeURIComponent(id)}`, {
@@ -84,6 +94,13 @@ export async function setPageArchived(id: string, archived: boolean): Promise<vo
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ archived }),
   });
+}
+
+// The archived pages of the last ARCHIVE_LISTED_DAYS days, newest first.
+export async function fetchArchivedPages(): Promise<PageSummary[]> {
+  const { pages } = await request<{ pages: PageSummary[] }>("/api/timesheet-pages/archived");
+
+  return pages;
 }
 
 // Id of the page of a day ("YYYY-MM-DD"), or null if there is none.

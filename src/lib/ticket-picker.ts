@@ -337,7 +337,7 @@ export async function setFavorite(ticketId: string, favorite: boolean): Promise<
 // duration of its latest booking; no Odoo request.
 export async function findRecentlyBooked(): Promise<TicketRow[]> {
   const entries = await prisma.timesheetEntry.findMany({
-    where: { ticketId: { not: null } },
+    where: { ticketId: { not: null }, deletedAt: null },
     orderBy: [{ page: { date: "desc" } }, { sorting: "desc" }],
     take: 200,
     select: { duration: true, page: { select: { date: true } }, ticket: { select: TICKET_SELECT } },

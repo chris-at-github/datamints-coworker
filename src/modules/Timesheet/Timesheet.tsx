@@ -1,11 +1,18 @@
 "use client";
 
+import { RefreshCwIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { formatDate } from "@/lib/date";
+import { Alert } from "@/components/Alert/Alert";
+import { Button } from "@/components/Button";
+import { Loading } from "@/components/Loading/Loading";
+import { Section } from "@/components/Section/Section";
+import { useToast } from "@/components/Toast/Toast";
+import { formatDate, formatDay, formatDayLabel } from "@/lib/date";
 import { createPage, fetchPage, findPageIdByDate, setPageArchived } from "./api";
-import type { TimesheetPageResult } from "./entries";
+import type { PageSummary, TimesheetPageResult } from "./entries";
 import { TimesheetPage } from "./TimesheetPage";
+import styles from "./TimeSheet.module.css";
 
 type LoadState = { status: "loading" } | { status: "error" } | ({ status: "ready" } & TimesheetPageResult);
 
@@ -13,7 +20,12 @@ type LoadState = { status: "loading" } | { status: "error" } | ({ status: "ready
 async function createFirstPage(): Promise<TimesheetPageResult> {
   const page = await createPage();
 
-  return { page, neighbors: { newerId: null, olderId: null }, latestDate: page.date, pages: [{ id: page.id, date: page.date }] };
+  return {
+    page,
+    neighbors: { newerId: null, olderId: null },
+    latestDate: page.date,
+    pages: [{ id: page.id, date: page.date, entryCount: 0, duration: "00:00" }],
+  };
 }
 
 export type TimesheetProps = {
@@ -26,6 +38,9 @@ export type TimesheetProps = {
 export function Timesheet({ pageId }: TimesheetProps) {
   const router = useRouter();
   const [state, setState] = useState<LoadState>({ status: "loading" });
+  // Counts up on "Try again", so the page loads again.
+  const [loadCount, setLoadCount] = useState(0);
+  const { showToast } = useToast();
 
   useEffect(() => {
     // Strict Mode runs effects twice in development; the cancelled run must not
@@ -53,7 +68,12 @@ export function Timesheet({ pageId }: TimesheetProps) {
     return () => {
       ignore = true;
     };
-  }, [pageId]);
+  }, [pageId, loadCount]);
+
+  function handleRetry() {
+    setState({ status: "loading" });
+    setLoadCount((count) => count + 1);
+  }
 
   // The new page gets its own URL, so a reload shows it again.
   async function handleNew() {
@@ -61,8 +81,10 @@ export function Timesheet({ pageId }: TimesheetProps) {
       const page = await createPage();
 
       router.push(`/timesheet/${page.id}`);
+      showToast({ title: `Page of ${formatDayLabel(page.date)} created` });
     } catch (error) {
       console.error(error);
+      showToast({ title: "The page could not be created", type: "error" });
     }
   }
 
@@ -71,38 +93,68 @@ export function Timesheet({ pageId }: TimesheetProps) {
     try {
       const existingId = await findPageIdByDate(date);
 
-      router.push(`/timesheet/${existingId ?? (await createPage(date)).id}`);
+      if (existingId) {
+        router.push(`/timesheet/${existingId}`);
+        showToast({
+          title: `The page of ${formatDayLabel(date)} exists already`,
+          description: "It is opened instead.",
+          type: "info",
+        });
+      } else {
+        router.push(`/timesheet/${(await createPage(date)).id}`);
+        showToast({ title: `Page of ${formatDayLabel(date)} created` });
+      }
     } catch (error) {
       console.error(error);
+      showToast({ title: "The page could not be created", type: "error" });
     }
   }
 
   // Opens the latest page that is left; without any, a page for today is created
   // like on the very first start. Pushing "/timesheet" would not reload if that
-  // URL is already open.
-  async function handleArchive(archivedPageId: string) {
+  // URL is already open. "Undo" restores the page and opens it again.
+  async function handleArchive(archivedPageId: string, date: string) {
     try {
       await setPageArchived(archivedPageId, true);
       const latest = await fetchPage();
 
       router.push(`/timesheet/${latest?.page.id ?? (await createPage()).id}`);
+      showToast({
+        title: `${formatDay(date)} archived`,
+        action: { children: "Undo", onClick: () => void handleUndoArchive(archivedPageId) },
+      });
     } catch (error) {
       console.error(error);
+      showToast({ title: "The page could not be archived", type: "error" });
     }
   }
 
-  // The page is loaded again, so its button and its neighbours are up to date;
-  // the entries in the table stay as they are, as the page keeps its key.
-  async function handleRestore(restoredPageId: string) {
+  async function handleUndoArchive(archivedPageId: string) {
     try {
-      await setPageArchived(restoredPageId, false);
-      const result = await fetchPage(restoredPageId);
+      await setPageArchived(archivedPageId, false);
+      router.push(`/timesheet/${archivedPageId}`);
+    } catch (error) {
+      console.error(error);
+      showToast({ title: "The page could not be restored", type: "error" });
+    }
+  }
+
+  // The shown page or one from the dialog "Archived pages". The shown page is loaded again,
+  // so the notice, its neighbours and the page menu are up to date; the entries in the table
+  // stay as they are, as the page keeps its key. Rejects, so the dialog keeps a failed page.
+  async function handleRestore(restored: Pick<PageSummary, "id" | "date">, shownPageId: string) {
+    try {
+      await setPageArchived(restored.id, false);
+      const result = await fetchPage(shownPageId);
 
       if (result) {
         setState({ status: "ready", ...result });
       }
+
+      showToast({ title: `${formatDay(restored.date)} restored` });
     } catch (error) {
-      console.error(error);
+      showToast({ title: "The page could not be restored", type: "error" });
+      throw error;
     }
   }
 
@@ -112,11 +164,24 @@ export function Timesheet({ pageId }: TimesheetProps) {
   }
 
   if (state.status === "loading") {
-    return <p>Loading…</p>;
+    return (
+      <Section isTight>
+        <Loading>Loading the timesheet …</Loading>
+      </Section>
+    );
   }
 
   if (state.status === "error") {
-    return <p>The timesheet could not be loaded.</p>;
+    return (
+      <Section isTight>
+        <Alert variant="error">The timesheet could not be loaded. Odoo did not respond.</Alert>
+        <p className={styles["time-sheet__footer"]}>
+          <Button size="small" icon={RefreshCwIcon} onClick={handleRetry}>
+            Try again
+          </Button>
+        </p>
+      </Section>
+    );
   }
 
   return (
@@ -130,8 +195,8 @@ export function Timesheet({ pageId }: TimesheetProps) {
       onNew={handleNew}
       onNewForDate={handleNewForDate}
       onNavigate={handleNavigate}
-      onArchive={() => handleArchive(state.page.id)}
-      onRestore={() => handleRestore(state.page.id)}
+      onArchive={() => handleArchive(state.page.id, state.page.date)}
+      onRestore={(restored) => handleRestore(restored, state.page.id)}
     />
   );
 }

@@ -1,0 +1,265 @@
+/*
+ * Time sheet grid (design: .time-sheet, components.md §5.2): an editable table that feels like
+ * cells. In the grey panel every row is a white card; cells turn into fields on hover and focus.
+ * Selection is a 2px neutral outline, the status an icon with tooltip, row actions show on hover.
+ */
+.time-sheet {
+  --time-sheet-columns: 1.75rem 4rem 4rem 3.25rem minmax(8rem, 9.5rem) minmax(0, 1fr) 1.75rem 6.75rem;
+
+  display: grid;
+  gap: var(--spacing-4);
+  font-size: var(--font-size-small);
+  line-height: var(--font-line-height-compact);
+}
+
+.time-sheet__head,
+.time-sheet__row,
+.time-sheet__total {
+  display: grid;
+  grid-template-columns: var(--time-sheet-columns);
+  gap: 0 var(--spacing-8);
+  align-items: start;
+  padding: 0 var(--spacing-8);
+}
+
+.time-sheet__head {
+  align-items: end;
+  padding-bottom: var(--spacing-4);
+  color: var(--theme-text-subtle);
+  font-size: var(--font-size-xsmall);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.time-sheet__head > * {
+  padding: 0 var(--spacing-8);
+}
+
+.time-sheet__row {
+  align-items: stretch;
+  padding-block: var(--spacing-4);
+  border-radius: var(--border-radius-default);
+  background: var(--theme-surface);
+}
+
+/* Same outline as a hovered option of the Ticket Picker. */
+.time-sheet__row--selected {
+  outline: 2px solid var(--theme-neutral);
+  outline-offset: -2px;
+}
+
+.time-sheet__row--flash {
+  animation: time-sheet-flash 1.8s ease-out;
+}
+
+@keyframes time-sheet-flash {
+  from {
+    background: var(--theme-neutral);
+  }
+}
+
+.time-sheet__cell {
+  min-width: 0;
+}
+
+.time-sheet__cell--select {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: var(--spacing-8);
+}
+
+.time-sheet__cell--duration {
+  padding: var(--spacing-4) var(--spacing-8);
+  color: var(--theme-text-muted);
+}
+
+/* The ticket choice takes the free width; the Odoo link stays at the very right. */
+.time-sheet__cell--ticket {
+  display: flex;
+  gap: var(--spacing-4);
+  align-items: flex-start;
+}
+
+/* Design: .time-sheet__cell--ticket .ticket__number; the class goes to TicketNumber. */
+.time-sheet__odoo-link {
+  flex: none;
+  margin-top: var(--spacing-4);
+}
+
+/* The booking text always fills the height of the row. */
+.time-sheet__cell--text {
+  display: flex;
+  flex-direction: column;
+}
+
+.time-sheet__cell--status {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: var(--spacing-4);
+}
+
+.time-sheet__cell--actions {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: var(--spacing-4);
+}
+
+/* Design: .time-sheet__row > .alert; the class goes to Alert. */
+.time-sheet__alert {
+  grid-column: 2 / -1;
+  margin: var(--spacing-4) 0;
+}
+
+.time-sheet__input {
+  display: block;
+  width: 100%;
+  padding: var(--spacing-4) var(--spacing-8);
+  border: 0;
+  border-radius: var(--border-radius-default);
+  background: transparent;
+  color: var(--theme-text-important);
+  font: inherit;
+  line-height: var(--font-line-height-compact);
+}
+
+.time-sheet__input::placeholder {
+  color: var(--theme-text-muted);
+}
+
+.time-sheet__input:hover {
+  background: var(--theme-subtle);
+}
+
+.time-sheet__input:focus-visible {
+  outline: 2px solid var(--theme-primary);
+  outline-offset: 0;
+  background: var(--theme-field);
+}
+
+.time-sheet__input[aria-invalid="true"] {
+  outline: 2px solid var(--theme-error);
+  outline-offset: 0;
+}
+
+.time-sheet__input:read-only {
+  cursor: default;
+}
+
+textarea.time-sheet__input {
+  min-height: calc(var(--font-line-height-compact) * 1em + 2 * var(--spacing-4));
+  resize: none;
+  field-sizing: content;
+}
+
+.time-sheet__cell--text .time-sheet__input {
+  flex: 1;
+}
+
+/* Row actions only on hover or focus; an existing note and a pending "Delete?" stay visible. */
+.time-sheet__row .time-sheet__action {
+  opacity: 0;
+}
+
+.time-sheet__row:hover .time-sheet__action,
+.time-sheet__row:focus-within .time-sheet__action,
+.time-sheet__row .time-sheet__action--keep {
+  opacity: 1;
+}
+
+.time-sheet__total {
+  padding-top: var(--spacing-8);
+  color: var(--theme-text-muted);
+}
+
+.time-sheet__total > * {
+  padding: 0 var(--spacing-8);
+}
+
+.time-sheet__total strong {
+  color: var(--theme-text-important);
+  font-weight: var(--font-weight-semibold);
+}
+
+.time-sheet__total-label {
+  grid-column: 5 / -1;
+}
+
+.time-sheet__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-8);
+  padding: var(--spacing-8) 0 var(--spacing-16);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .time-sheet__row--flash {
+    animation: none;
+  }
+}
+
+/* Mobile: every row a card with four lines (times and status, ticket, text, actions). */
+@media (width <= 60rem) {
+  .time-sheet__head {
+    display: none;
+  }
+
+  .time-sheet__row {
+    grid-template-columns: 1.75rem repeat(3, minmax(0, 1fr)) 1.75rem;
+    grid-template-areas:
+      "select start end duration status"
+      ". ticket ticket ticket ticket"
+      ". text text text text"
+      ". actions actions actions actions";
+    row-gap: var(--spacing-4);
+  }
+
+  .time-sheet__cell--select {
+    grid-area: select;
+  }
+
+  .time-sheet__cell--start {
+    grid-area: start;
+  }
+
+  .time-sheet__cell--end {
+    grid-area: end;
+  }
+
+  .time-sheet__cell--duration {
+    grid-area: duration;
+  }
+
+  .time-sheet__cell--ticket {
+    grid-area: ticket;
+  }
+
+  .time-sheet__cell--text {
+    grid-area: text;
+  }
+
+  .time-sheet__cell--status {
+    grid-area: status;
+  }
+
+  .time-sheet__cell--actions {
+    grid-area: actions;
+  }
+
+  .time-sheet__row .time-sheet__action {
+    opacity: 1;
+  }
+
+  .time-sheet__total {
+    grid-template-columns: 1.75rem repeat(3, minmax(0, 1fr)) 1.75rem;
+  }
+
+  .time-sheet__total-label {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+}

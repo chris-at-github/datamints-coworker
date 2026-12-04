@@ -12,15 +12,17 @@ export type TicketNumberProps = {
   className?: string;
   // Shown instead of the number, e.g. only the icon in a table cell.
   iconOnly?: boolean;
+  // Tooltip of the link, e.g. "Open in Odoo" next to an icon only.
+  tooltip?: string;
 };
 
 // Number of a ticket; as a link it opens Odoo in a new tab.
-export function TicketNumber({ number, href, label, className, iconOnly }: TicketNumberProps) {
+export function TicketNumber({ number, href, label, className, iconOnly, tooltip }: TicketNumberProps) {
   const classes = mergeClassName(styles.ticket__number, className);
   if (!href) return <span className={classes}>{number}</span>;
 
   return (
-    <a className={classes} href={href} target="_blank" rel="noopener" aria-label={label}>
+    <a className={classes} href={href} target="_blank" rel="noopener" aria-label={label} data-tooltip={tooltip}>
       {!iconOnly && number}
       <Icon icon={ExternalLinkIcon} />
     </a>

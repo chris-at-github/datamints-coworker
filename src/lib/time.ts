@@ -104,3 +104,8 @@ export function completeTime(value: string): string {
 
   return `${hours}:${digits.slice(2).padEnd(2, "0")}`;
 }
+
+// The mask prevents most impossible times; what is left cannot be completed to a time.
+export function isInvalidTime(value: string): boolean {
+  return value !== "" && parseTime(completeTime(value)) === null;
+}

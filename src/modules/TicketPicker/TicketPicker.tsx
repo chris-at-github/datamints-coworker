@@ -8,7 +8,7 @@ import type { Ticket } from "@/modules/Timesheet/entries";
 import { ticketSource, type TicketSource } from "./api";
 import { GROUP_NAVIGATION, GroupPanel } from "./GroupPanel";
 import { NumberPanel } from "./NumberPanel";
-import { PickerPopup } from "./PickerPopup";
+import { PickerBody, PickerPopup } from "./PickerPopup";
 import { TicketListPanel } from "./TicketListPanel";
 import { TicketOption } from "./TicketOption";
 import { getRowKey, type TicketRow } from "./tickets";
@@ -57,7 +57,16 @@ export type TicketPickerPopupProps = {
 };
 
 // The Ticket Picker as the popup of a Dialog: where to look on the left, the chosen list on the right.
-export function TicketPickerPopup({ ticket, onSelect, source = ticketSource }: TicketPickerPopupProps) {
+export function TicketPickerPopup(props: TicketPickerPopupProps) {
+  return (
+    <PickerPopup>
+      <TicketPicker {...props} />
+    </PickerPopup>
+  );
+}
+
+// Mounted on every opening, so it starts with the stored view and loads its data then.
+function TicketPicker({ ticket, onSelect, source = ticketSource }: TicketPickerPopupProps) {
   const [view, setView] = useState<View>(readStoredView);
   const [error, setError] = useState("");
   const [isStoring, setIsStoring] = useState(false);
@@ -77,6 +86,7 @@ export function TicketPickerPopup({ ticket, onSelect, source = ticketSource }: T
     );
   const currentKey = ticket ? getRowKey(ticket) : null;
 
+  // Only a choice in the navigation is stored; "#" is a shortcut for this opening.
   function changeView(nextView: View) {
     setView(nextView);
     window.localStorage.setItem(VIEW_STORAGE_KEY, nextView);
@@ -91,7 +101,7 @@ export function TicketPickerPopup({ ticket, onSelect, source = ticketSource }: T
 
     if (event.key === "#" && view !== "number") {
       event.preventDefault();
-      changeView("number");
+      setView("number");
     }
   }
 
@@ -199,7 +209,7 @@ export function TicketPickerPopup({ ticket, onSelect, source = ticketSource }: T
   }
 
   return (
-    <PickerPopup
+    <PickerBody
       title="Ticket"
       error={error}
       isStoring={isStoring}
@@ -221,7 +231,7 @@ export function TicketPickerPopup({ ticket, onSelect, source = ticketSource }: T
       ))}
     >
       {content}
-    </PickerPopup>
+    </PickerBody>
   );
 }
 

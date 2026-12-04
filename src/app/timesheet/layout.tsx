@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { TIMESHEET_AREA } from "@/lib/areas";
 import { readTicketUrlTemplates } from "@/lib/odoo";
-import { AreaHeader } from "@/modules/AreaHeader/AreaHeader";
 import { TicketLinksProvider } from "@/modules/Timesheet/TicketLinks";
 
 // A template only reaches the next level, so the pages below need their own.
@@ -14,10 +13,6 @@ export default async function TimesheetLayout({ children }: LayoutProps<"/timesh
   // Renders on every request, so the templates come from the current environment, not the build.
   await connection();
 
-  return (
-    <div className="page__main">
-      <AreaHeader area={TIMESHEET_AREA} />
-      <TicketLinksProvider templates={readTicketUrlTemplates()}>{children}</TicketLinksProvider>
-    </div>
-  );
+  // The page brings its own header with the date pager.
+  return <TicketLinksProvider templates={readTicketUrlTemplates()}>{children}</TicketLinksProvider>;
 }

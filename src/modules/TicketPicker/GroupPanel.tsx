@@ -15,7 +15,7 @@ import { Segmented } from "@/components/Segmented/Segmented";
 import { Ticket } from "@/components/Ticket/Ticket";
 import type { TicketType } from "@/modules/Timesheet/entries";
 import { ticketSource, type TicketSource } from "./api";
-import { OPTION_ATTRIBUTE, PickerPopup, useStartFocus } from "./PickerPopup";
+import { OPTION_ATTRIBUTE, PickerBody, PickerPopup, useStartFocus } from "./PickerPopup";
 import { filterRows, TicketOptions } from "./TicketListPanel";
 import type { TicketGroupRow, TicketGroupSearch, TicketRow } from "./tickets";
 import { useLoad } from "./useLoad";
@@ -276,11 +276,20 @@ export type GroupPickerPopupProps = {
 };
 
 // The team or project of a new ticket: only the group lists; choosing one closes the dialog.
-export function GroupPickerPopup({ initialType = "helpdesk", onChoose, source = ticketSource }: GroupPickerPopupProps) {
+export function GroupPickerPopup(props: GroupPickerPopupProps) {
+  return (
+    <PickerPopup>
+      <GroupPicker {...props} />
+    </PickerPopup>
+  );
+}
+
+// Mounted on every opening, so it starts with the initial type.
+function GroupPicker({ initialType = "helpdesk", onChoose, source = ticketSource }: GroupPickerPopupProps) {
   const [type, setType] = useState<TicketType>(initialType);
 
   return (
-    <PickerPopup
+    <PickerBody
       title="Team or project of the new ticket"
       navigation={
         <NavigationGroup label="Create in" variant="picker">
@@ -297,6 +306,6 @@ export function GroupPickerPopup({ initialType = "helpdesk", onChoose, source = 
       }
     >
       <GroupChoice key={type} type={type} source={source} onChoose={onChoose} />
-    </PickerPopup>
+    </PickerBody>
   );
 }

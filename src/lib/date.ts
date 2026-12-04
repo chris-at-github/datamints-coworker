@@ -6,6 +6,32 @@ export function formatDate(date: Date): string {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
+// A day as "YYYY-MM-DD" as a date at midnight in local time; new Date("YYYY-MM-DD") would be UTC.
+export function parseDay(day: string): Date {
+  const [year, month, date] = day.split("-").map(Number);
+
+  return new Date(year, month - 1, date);
+}
+
+const WEEKDAY_FORMAT = new Intl.DateTimeFormat("en-US", { weekday: "short" });
+
+// "Fri" for "2026-12-04".
+export function formatWeekday(day: string): string {
+  return WEEKDAY_FORMAT.format(parseDay(day));
+}
+
+// "04.12.2026" for "2026-12-04".
+export function formatDay(day: string): string {
+  const [year, month, date] = day.split("-");
+
+  return `${date}.${month}.${year}`;
+}
+
+// "Fri 04.12.2026", e.g. in menus and toasts.
+export function formatDayLabel(day: string): string {
+  return `${formatWeekday(day)} ${formatDay(day)}`;
+}
+
 // The day the given number of days before the date, for date ranges.
 export function subtractDays(date: Date, days: number): Date {
   const result = new Date(date);
