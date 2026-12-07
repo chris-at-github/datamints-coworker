@@ -6,7 +6,7 @@ import { TicketLinksProvider } from "@/modules/Timesheet/TicketLinks";
 
 // A template only reaches the next level, so the pages below need their own.
 export const metadata: Metadata = {
-  title: { default: TICKET_FORGE_AREA.name, template: "%s | Datamints Co-Worker" },
+  title: { default: TICKET_FORGE_AREA.name, template: "%s | Co-Worker" },
 };
 
 // Each page brings its own header: the list a page header, a requirement its detail header.

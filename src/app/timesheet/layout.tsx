@@ -6,7 +6,7 @@ import { TicketLinksProvider } from "@/modules/Timesheet/TicketLinks";
 
 // A template only reaches the next level, so the pages below need their own.
 export const metadata: Metadata = {
-  title: { default: TIMESHEET_AREA.name, template: "%s | Datamints Co-Worker" },
+  title: { default: TIMESHEET_AREA.name, template: "%s | Co-Worker" },
 };
 
 export default async function TimesheetLayout({ children }: LayoutProps<"/timesheet">) {

@@ -21,9 +21,9 @@ const dmSansItalic = DM_Sans({
   subsets: ["latin"],
 });
 
-// Pages set only their own part of the title, e.g. "Timesheet | Datamints Co-Worker".
+// Pages set only their own part of the title, e.g. "Timesheet | Co-Worker".
 export const metadata: Metadata = {
-  title: { default: "Datamints Co-Worker", template: "%s | Datamints Co-Worker" },
+  title: { default: "Co-Worker", template: "%s | Co-Worker" },
   description: "Everyday tools for working at datamints, starting with the timesheet.",
 };
 
