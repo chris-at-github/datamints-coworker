@@ -17,6 +17,9 @@ model TimesheetPage {
   createdAt  DateTime         @default(now())
   // Null while the page is not archived; archived pages leave the pagination.
   archivedAt DateTime?
+  // Set on restore; pages older than the auto-archive days stay until this
+  // time stamp is that old as well.
+  restoredAt DateTime?
   entries    TimesheetEntry[]
 }
 

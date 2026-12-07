@@ -3,6 +3,10 @@ import type { Ticket, TicketType } from "@/modules/Timesheet/entries";
 
 export type RequirementStatus = "draft" | "prepared" | "transferred";
 
+// Transferred requirements without a change for more than this many calendar days are archived on
+// loading the list; restoring counts as a change.
+export const AUTO_ARCHIVE_DAYS = 10;
+
 // Where a requirement was created: in the app or by Claude Code through MCP.
 export type RequirementSource = "manual" | "claude-code";
 

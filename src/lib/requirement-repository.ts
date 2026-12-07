@@ -1,12 +1,14 @@
 import type { Prisma } from "@/generated/prisma/client";
+import { formatDate, parseDay, subtractDays } from "@/lib/date";
 import { prisma } from "@/lib/prisma";
 import { TICKET_SELECT, toTicket } from "@/lib/timesheet-repository";
-import type {
-  Requirement,
-  RequirementChanges,
-  RequirementSource,
-  RequirementStatus,
-  TransferredValues,
+import {
+  AUTO_ARCHIVE_DAYS,
+  type Requirement,
+  type RequirementChanges,
+  type RequirementSource,
+  type RequirementStatus,
+  type TransferredValues,
 } from "@/modules/TicketForge/requirements";
 import type { TicketType } from "@/modules/Timesheet/entries";
 
@@ -83,8 +85,21 @@ export async function findRequirement(id: string): Promise<Requirement | null> {
   return row && toRequirement(row);
 }
 
+// Archives the transferred requirements whose last change lies more than AUTO_ARCHIVE_DAYS
+// calendar days back; drafts and prepared ones stay until the user archives them.
+async function archiveOldRequirements(): Promise<void> {
+  const cutoff = parseDay(formatDate(subtractDays(new Date(), AUTO_ARCHIVE_DAYS)));
+
+  await prisma.requirement.updateMany({
+    where: { archivedAt: null, status: "transferred", updatedAt: { lt: cutoff } },
+    data: { archivedAt: new Date() },
+  });
+}
+
 // Latest change first; the archived ones or all others.
 export async function findRequirements(archived: boolean): Promise<Requirement[]> {
+  await archiveOldRequirements();
+
   const rows = await prisma.requirement.findMany({
     where: { archivedAt: archived ? { not: null } : null },
     orderBy: { updatedAt: "desc" },

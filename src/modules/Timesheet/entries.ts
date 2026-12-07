@@ -87,6 +87,9 @@ export type TimesheetPageData = {
 // The dialog "Archived pages" lists the pages of this many days.
 export const ARCHIVE_LISTED_DAYS = 90;
 
+// Pages whose date (or last restore) lies more than this many calendar days back are archived on loading.
+export const AUTO_ARCHIVE_DAYS = 10;
+
 export type PageSummary = {
   id: string;
   date: string;

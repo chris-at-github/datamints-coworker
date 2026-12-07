@@ -1,6 +1,8 @@
 import type { Prisma } from "@/generated/prisma/client";
+import { formatDate, parseDay, subtractDays } from "@/lib/date";
 import { prisma } from "@/lib/prisma";
 import {
+  AUTO_ARCHIVE_DAYS,
   getTotals,
   isEntryEmpty,
   type PageSummary,
@@ -96,8 +98,24 @@ async function purgeDeletedEntries(): Promise<void> {
   await prisma.timesheetEntry.deleteMany({ where: { deletedAt: { lt: new Date(Date.now() - RESTORE_MS) } } });
 }
 
+// Archives the pages whose date lies more than AUTO_ARCHIVE_DAYS calendar days back,
+// unless they were restored within that time.
+async function archiveOldPages(): Promise<void> {
+  const cutoffDay = formatDate(subtractDays(new Date(), AUTO_ARCHIVE_DAYS));
+
+  await prisma.timesheetPage.updateMany({
+    where: {
+      ...NOT_ARCHIVED,
+      date: { lt: cutoffDay },
+      OR: [{ restoredAt: null }, { restoredAt: { lt: parseDay(cutoffDay) } }],
+    },
+    data: { archivedAt: new Date() },
+  });
+}
+
 export async function findLatestPage(): Promise<TimesheetPageResult | null> {
   await purgeDeletedEntries();
+  await archiveOldPages();
 
   const page = await prisma.timesheetPage.findFirst({ where: NOT_ARCHIVED, orderBy: LATEST_FIRST, select: PAGE_SELECT });
 
@@ -106,6 +124,7 @@ export async function findLatestPage(): Promise<TimesheetPageResult | null> {
 
 export async function findPage(id: string): Promise<TimesheetPageResult | null> {
   await purgeDeletedEntries();
+  await archiveOldPages();
 
   const page = await prisma.timesheetPage.findUnique({ where: { id }, select: PAGE_SELECT });
 
@@ -164,10 +183,11 @@ export function savePage(id: string, date: string): Promise<Pick<TimesheetPageDa
 }
 
 // Archives or restores a page; returns false if the page does not exist.
+// Restoring starts the auto-archive days again.
 export async function setPageArchived(id: string, archived: boolean): Promise<boolean> {
   const { count } = await prisma.timesheetPage.updateMany({
     where: { id },
-    data: { archivedAt: archived ? new Date() : null },
+    data: archived ? { archivedAt: new Date() } : { archivedAt: null, restoredAt: new Date() },
   });
 
   return count > 0;
