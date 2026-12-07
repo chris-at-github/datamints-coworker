@@ -33,6 +33,9 @@ ddev exec npm run db:migrate -- --name add-timesheet-entry
 - Den Client erzeugt seit Prisma 7 nicht mehr `migrate dev` selbst, sondern der
   npm-Hook `postdb:migrate` direkt danach. Nicht als `&&` ins Skript schreiben:
   npm hängt `-- --name …` sonst an den letzten Befehl.
+- Immer über `npm run db:migrate` aufrufen, nicht `npx prisma migrate dev`
+  direkt: Dann läuft der Hook nicht, der Client bleibt alt und `tsc` meldet
+  unbekannte Felder. Nachholen mit `ddev exec npm run db:generate`.
 - Danach den Dev-Server neu starten, siehe unten.
 - Migrationen werden committet, sie sind die Historie des Schemas.
 - Ohne `--name` fragt Prisma interaktiv nach einem Namen.
