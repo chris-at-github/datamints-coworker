@@ -1,4 +1,5 @@
 import type { Prisma } from "@/generated/prisma/client";
+import { formatDate } from "@/lib/date";
 import { callOdoo, getOdooUid } from "@/lib/odoo-client";
 import { prisma } from "@/lib/prisma";
 import { formatDuration, parseTime } from "@/lib/time";
@@ -347,6 +348,44 @@ export async function findRecentlyBooked(): Promise<TicketRow[]> {
   for (const { duration, page, ticket } of entries) {
     if (ticket && !rows.has(ticket.id) && rows.size < RECENT_LIMIT) {
       rows.set(ticket.id, toStoredRow(ticket, `${page.date}, ${formatDuration(parseTime(duration) ?? 0)} h`));
+    }
+  }
+
+  return [...rows.values()];
+}
+
+// Read per source before merging; enough to find 20 distinct tickets.
+const COWORKED_SOURCE_LIMIT = 200;
+
+// Tickets that Ticket Forge transferred to (created or updated, archived
+// requirements too) or that were released in Ticket Access (revoked releases
+// too), the latest activity first, each once with the date of its latest
+// activity; no Odoo request, so closed tickets appear too.
+export async function findCoworked(): Promise<TicketRow[]> {
+  const [requirements, accesses] = await Promise.all([
+    prisma.requirement.findMany({
+      where: { ticketId: { not: null }, transferredAt: { not: null } },
+      orderBy: { transferredAt: "desc" },
+      take: COWORKED_SOURCE_LIMIT,
+      select: { transferredAt: true, ticket: { select: TICKET_SELECT } },
+    }),
+    // A pending or rejected request has no grantedAt.
+    prisma.ticketAccess.findMany({
+      where: { ticketId: { not: null }, grantedAt: { not: null } },
+      orderBy: [{ lastActivityAt: { sort: "desc", nulls: "last" } }, { grantedAt: "desc" }],
+      take: COWORKED_SOURCE_LIMIT,
+      select: { lastActivityAt: true, grantedAt: true, ticket: { select: TICKET_SELECT } },
+    }),
+  ]);
+  const activities = [
+    ...requirements.map(({ transferredAt, ticket }) => ({ ticket, at: transferredAt })),
+    ...accesses.map(({ lastActivityAt, grantedAt, ticket }) => ({ ticket, at: lastActivityAt ?? grantedAt })),
+  ].sort((first, second) => (second.at?.getTime() ?? 0) - (first.at?.getTime() ?? 0));
+  const rows = new Map<string, TicketRow>();
+
+  for (const { ticket, at } of activities) {
+    if (ticket && at && !rows.has(ticket.id) && rows.size < RECENT_LIMIT) {
+      rows.set(ticket.id, toStoredRow(ticket, formatDate(at)));
     }
   }
 

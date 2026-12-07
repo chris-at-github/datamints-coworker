@@ -7,7 +7,7 @@
    */
   .picker {
     display: grid;
-    flex: 1 1 26rem;
+    flex: 1 1 28rem;
     grid-template-columns: 13rem minmax(0, 1fr);
     gap: var(--spacing-24);
     min-height: 0;

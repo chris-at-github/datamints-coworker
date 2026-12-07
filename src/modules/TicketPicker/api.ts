@@ -5,6 +5,7 @@ import type { TicketGroupLists, TicketGroupRow, TicketGroupSearch, TicketLookup,
 export type TicketSource = {
   getFavorites(): Promise<TicketRow[]>;
   getRecentlyBooked(): Promise<TicketRow[]>;
+  getCoworked(): Promise<TicketRow[]>;
   getRecentlyWorked(): Promise<TicketRow[]>;
   getGroupLists(type: TicketType): Promise<TicketGroupLists>;
   searchGroups(type: TicketType, query: string, signal?: AbortSignal): Promise<TicketGroupSearch>;
@@ -39,6 +40,7 @@ const rows = async (url: string) => (await request<{ rows: TicketRow[] }>(url)).
 export const ticketSource: TicketSource = {
   getFavorites: () => rows("/api/tickets/favorites"),
   getRecentlyBooked: () => rows("/api/tickets/recently-booked"),
+  getCoworked: () => rows("/api/tickets/coworked"),
   getRecentlyWorked: () => rows("/api/tickets/recently-worked"),
   getGroupLists: (type) => request(`/api/ticket-groups?type=${type}`),
   searchGroups: (type, query, signal) =>

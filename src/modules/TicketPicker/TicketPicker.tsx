@@ -1,6 +1,6 @@
 "use client";
 
-import { HistoryIcon, KeyboardIcon, StarIcon, UserCheckIcon } from "lucide-react";
+import { BotIcon, HistoryIcon, KeyboardIcon, StarIcon, UserCheckIcon } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
 import { type IconComponent } from "@/components/Icon/Icon";
 import { NavigationButton, NavigationGroup } from "@/components/Navigation/Navigation";
@@ -14,7 +14,7 @@ import { TicketOption } from "./TicketOption";
 import { getRowKey, type TicketRow } from "./tickets";
 import { useLoad } from "./useLoad";
 
-type View = "favorites" | "recently-booked" | "recently-worked" | "helpdesk" | "projects" | "number";
+type View = "favorites" | "recently-booked" | "coworked" | "recently-worked" | "helpdesk" | "projects" | "number";
 
 const NAVIGATION: { group: string; entries: { view: View; label: string; icon: IconComponent }[] }[] = [
   {
@@ -22,6 +22,7 @@ const NAVIGATION: { group: string; entries: { view: View; label: string; icon: I
     entries: [
       { view: "favorites", label: "Favorites", icon: StarIcon },
       { view: "recently-booked", label: "Recently booked", icon: HistoryIcon },
+      { view: "coworked", label: "Coworked", icon: BotIcon },
       { view: "recently-worked", label: "Recently worked", icon: UserCheckIcon },
     ],
   },
@@ -193,6 +194,9 @@ function TicketPicker({ ticket, onSelect, source = ticketSource }: TicketPickerP
     case "recently-booked":
       content = <RecentlyBooked source={source} renderOption={renderOption} />;
       break;
+    case "coworked":
+      content = <Coworked source={source} renderOption={renderOption} />;
+      break;
     case "recently-worked":
       content = <RecentlyWorked source={source} renderOption={renderOption} />;
       break;
@@ -250,6 +254,21 @@ function RecentlyBooked({ source, renderOption }: ListViewProps) {
       error={rows.error}
       emptyText="Nothing booked yet."
       noMatchText="No booked ticket matches."
+      renderOption={renderOption}
+    />
+  );
+}
+
+function Coworked({ source, renderOption }: ListViewProps) {
+  const rows = useLoad("coworked", () => source.getCoworked());
+
+  return (
+    <TicketListPanel
+      title="Coworked"
+      rows={rows.data}
+      error={rows.error}
+      emptyText="Nothing coworked yet."
+      noMatchText="No coworked ticket matches."
       renderOption={renderOption}
     />
   );
