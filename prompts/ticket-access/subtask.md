@@ -9,7 +9,10 @@ bearbeiten können.
 
 - Weniger ist mehr: nur, was für diesen Teil nötig ist; optionale Punkte
   weglassen, wenn sie nicht passen.
-- Deutsch, sachlich und knapp.
+- Deutsch, sachlich und knapp; natürlich formuliert, Fließtext statt
+  Liste, wo ein oder zwei Sätze reichen.
+- Keine Gedankenstriche (– oder —); stattdessen einen normalen Bindestrich
+  „-“ oder einen anderen Satzbau verwenden.
 - Nur Fakten aus dem Ticket, dem Code oder der Sitzung; nichts erfinden.
   Vermutungen als solche kennzeichnen.
 - Nichts aus der Elternaufgabe wiederholen; darauf verweisen.
@@ -36,7 +39,15 @@ bearbeiten können.
 
 ## Interne Beschreibung (nur für das Team)
 
-- Technische Hinweise: vermutete Ursache, betroffene Dateien, Lösungsidee.
+Kollegen überfliegen sie: kurz halten, wie eine interne Notiz.
+
+- **Umsetzungshinweise:** was konkret zu tun ist, als kurze Liste, z. B.
+  welche Datei und welcher Wert sich ändert; ohne Deployment, Cache leeren
+  oder Testen.
+- Ursache oder Begründung nur, wenn sie nicht schon aus den
+  Umsetzungshinweisen hervorgeht, in ein oder zwei Sätzen am Ende.
+- Commits, Zeilennummern, Methodennamen oder Datenbankspalten nur, wenn
+  sie für die Umsetzung gebraucht werden oder der Nutzer danach fragt.
 - Leer lassen, wenn es nichts Internes gibt.
 
 ## Format
