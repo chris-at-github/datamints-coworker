@@ -2,6 +2,7 @@
 // and writes its internal notes and subtasks.
 import { readAttachmentUrlTemplate, readTicketUrlTemplates } from "@/lib/odoo";
 import { callOdoo, getOdooTimeZone, getOdooUid } from "@/lib/odoo-client";
+import { fromOdooDatetime, getTimeZoneOffset, toOdooDatetime } from "@/lib/odoo-datetime";
 import { markdownToOdooHtml, odooHtmlToMarkdown } from "@/lib/odoo-html";
 import { completeSaleLine, getNewTicketValues, ODOO_MODELS } from "@/lib/odoo-new-ticket";
 import { getFileType, MAX_FILE_BYTES } from "@/lib/ticket-access-files";
@@ -311,31 +312,6 @@ function toTaskValues({ title, description, internalDescription }: SubtaskConten
     ...(description !== undefined ? { description: markdownToOdooHtml(description) } : {}),
     ...(internalDescription !== undefined ? { internal_description: markdownToOdooHtml(internalDescription) } : {}),
   };
-}
-
-// Odoo datetimes are "YYYY-MM-DD HH:MM:SS" in UTC.
-const toOdooDatetime = (date: Date) => date.toISOString().slice(0, 19).replace("T", " ");
-const fromOdooDatetime = (value: string) => new Date(`${value.replace(" ", "T")}Z`);
-
-// The offset of a time zone at an instant in milliseconds, e.g. +1 h for
-// Europe/Berlin in winter.
-function getTimeZoneOffset(instant: Date, timeZone: string): number {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", {
-      timeZone,
-      hourCycle: "h23",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    })
-      .formatToParts(instant)
-      .map((part) => [part.type, Number(part.value)]),
-  );
-
-  return Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second) - instant.getTime();
 }
 
 // The end of the day (23:59:59) a number of calendar days from now in the

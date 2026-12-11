@@ -5,7 +5,7 @@ import {
   type TimesheetEntry,
   type TimesheetPageData,
   type TimesheetPageResult,
-  type TransferResult,
+  type TransferResponse,
 } from "./entries";
 
 const NEW_PAGE_ROW_COUNT = 5;
@@ -50,14 +50,13 @@ export async function reviewEntry(id: string): Promise<TimesheetEntry> {
 }
 
 // Transfers the entries to Odoo; the results carry the updated entries.
-export async function transferEntries(ids: string[]): Promise<TransferResult[]> {
-  const { results } = await request<{ results: TransferResult[] }>("/api/timesheet-entries/transfer", {
+// One result per id, one attendance result per day with a transferred entry.
+export async function transferEntries(ids: string[]): Promise<TransferResponse> {
+  return request<TransferResponse>("/api/timesheet-entries/transfer", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ ids }),
   });
-
-  return results;
 }
 
 // Forgets the Odoo line of an entry, so the next transfer creates a new one.

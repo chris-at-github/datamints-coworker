@@ -113,6 +113,37 @@ bestätigen → **Transfer to Odoo**. Es entsteht eine neue Buchung.
 - Die App merkt Löschungen in Odoo nicht von selbst; der Status bleibt bis zur
   nächsten Übertragung „übertragen“.
 
+## Anwesenheit
+
+**Problem:** Stimmt die Anwesenheit eines Tages, die die Übertragung in Odoo
+(`hr.attendance`) geschrieben hat?
+
+**Vorgehen:** Nur lesender Aufruf, Zeiten in UTC (Winter: Ortszeit − 1 h,
+Sommer: − 2 h). `employee_id` ist die eigene Mitarbeiter-ID, hier 127:
+
+```bash
+ddev exec 'curl -s -X POST -H "Authorization: bearer $(grep ^ODOO_API_KEY= .env | cut -d\" -f2)" \
+  -H "Content-Type: application/json" \
+  -d "{\"domain\": [[\"employee_id\", \"=\", 127], [\"check_in\", \">=\", \"2026-12-09 23:00:00\"], [\"check_in\", \"<\", \"2026-12-10 23:00:00\"]], \"fields\": [\"check_in\", \"check_out\", \"break_time\", \"worked_hours\"]}" \
+  https://odoo.datamints.com/json/2/hr.attendance/search_read'
+```
+
+**Hinweise:**
+
+- Jede Übertragung schreibt die Anwesenheit des Tages neu: Alle eigenen
+  Anwesenheiten, die den Tag berühren, werden gelöscht, auch per Check-in
+  angelegte. Anwesenheit nur noch über die Übertragung eintragen.
+- Grundlage sind die übertragenen Einträge mit Start und Ende. Ab 2 Stunden
+  Lücke beginnt ein neuer Block (z. B. abends).
+- Das Modul `odoo_time_extension` zieht `break_time` immer ab (Vorgabe 0,5 h,
+  auch bei kurzen Blöcken), mindestens aber die gesetzliche Pause. Die App setzt
+  `break_time` deshalb selbst: Lücken zwischen den Einträgen, mindestens 30 min
+  ab 6 h und 45 min ab 9 h Arbeitszeit; fehlt Pause, verschiebt sie das Ende.
+- `worked_hours` muss der gebuchten Zeit entsprechen; weicht es ab, meldet der
+  Toast nach der Übertragung das.
+- Gelöschte oder per Unlink gelöste Einträge zählen erst bei der nächsten
+  Übertragung des Tages nicht mehr mit.
+
 ## Ticket-Links konfigurieren
 
 **Problem:** Das Link-Icon neben dem Ticket-Feld soll auf das richtige Ticket

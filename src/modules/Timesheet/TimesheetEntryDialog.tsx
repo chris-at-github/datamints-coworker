@@ -13,6 +13,7 @@ import { formatDayLabel } from "@/lib/date";
 import { isInvalidTime, maskTime, parseTime } from "@/lib/time";
 import { TicketChoice } from "@/modules/TicketForge/RequirementTargetSelect";
 import { reviewEntry, transferEntries, unlinkTransfer } from "./api";
+import { getAttendanceToasts } from "./attendance";
 import {
   applyTransferFields,
   getBookingTextField,
@@ -142,7 +143,10 @@ function EntryDetail({
     void runAction(
       "transfer",
       async () => {
-        const [result] = await transferEntries([entry.id]);
+        const {
+          results: [result],
+          attendances,
+        } = await transferEntries([entry.id]);
 
         onUpdate((current) => applyTransferFields(current, result.entry));
 
@@ -151,6 +155,8 @@ function EntryDetail({
         } else if (result.outcome === "skipped") {
           showToast({ title: "Not transferred", description: result.message, type: "error" });
         }
+
+        getAttendanceToasts(attendances).forEach((toast) => showToast(toast));
       },
       { title: "Transfer failed", description: "Odoo did not respond. Try again in a moment." },
     );

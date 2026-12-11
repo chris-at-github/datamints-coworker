@@ -297,6 +297,15 @@ export async function saveTransfer(id: string, data: TransferUpdate): Promise<Ti
   return toEntry(await prisma.timesheetEntry.update({ where: { id }, data, ...ENTRY_QUERY }));
 }
 
+// Times of the transferred entries of a day on all its pages, archived ones
+// included; the basis of the attendance.
+export async function findTransferredTimes(date: string): Promise<{ startTime: string; endTime: string }[]> {
+  return prisma.timesheetEntry.findMany({
+    where: { deletedAt: null, odooTimesheetId: { not: null }, page: { date } },
+    select: { startTime: true, endTime: true },
+  });
+}
+
 // The next transfer creates a new line; the old line in Odoo is not touched.
 export async function unlinkTransfer(id: string): Promise<TimesheetEntry | null> {
   const { count } = await prisma.timesheetEntry.updateMany({

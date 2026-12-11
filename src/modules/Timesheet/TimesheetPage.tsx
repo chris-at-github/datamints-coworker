@@ -16,6 +16,7 @@ import { Tag } from "@/components/Tag/Tag";
 import { type ShowToastOptions, useToast } from "@/components/Toast/Toast";
 import { formatDate } from "@/lib/date";
 import { deleteEntry, restoreEntry, saveEntry, transferEntries } from "./api";
+import { getAttendanceToasts } from "./attendance";
 import {
   applyTransferFields,
   createEmptyEntries,
@@ -189,7 +190,7 @@ export function TimesheetPage({
 
     try {
       await waitForSaves();
-      const results = await transferEntries(ids);
+      const { results, attendances } = await transferEntries(ids);
       const resultsById = new Map(results.map((result) => [result.id, result]));
 
       setEntries((currentEntries) =>
@@ -198,6 +199,7 @@ export function TimesheetPage({
       setSelectedIds(new Set(results.filter((result) => result.outcome !== "transferred").map((result) => result.id)));
       flash(results.filter((result) => result.outcome === "transferred").map((result) => result.id));
       showToast(summarizeTransfer(results));
+      getAttendanceToasts(attendances).forEach((toast) => showToast(toast));
     } catch (error) {
       console.error(error);
       showToast({ title: "Transfer failed", description: "Odoo did not respond. Try again in a moment.", type: "error" });

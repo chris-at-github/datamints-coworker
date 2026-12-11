@@ -1,17 +1,20 @@
 import { callOdoo } from "@/lib/odoo-client";
 import { parseTime } from "@/lib/time";
+import { writeAttendance } from "@/lib/timesheet-attendance";
 import { findEntryForTransfer, saveTransfer } from "@/lib/timesheet-repository";
+import type { AttendanceResult } from "@/modules/Timesheet/attendance";
 import {
   getBookingTextField,
   getTransferBlocker,
   getTransferValues,
+  type TransferResponse,
   type TransferResult,
 } from "@/modules/Timesheet/entries";
 
 const TIMESHEET_MODEL = "account.analytic.line";
 
 // Creates the timesheet line in Odoo or updates the one of an earlier transfer.
-async function transferEntry(id: string): Promise<TransferResult> {
+async function transferEntry(id: string): Promise<TransferResult & { date?: string }> {
   const result = await findEntryForTransfer(id);
 
   if (!result) {
@@ -57,7 +60,7 @@ async function transferEntry(id: string): Promise<TransferResult> {
       transferError: "",
     });
 
-    return { id, outcome: "transferred", message: "", entry: saved };
+    return { id, outcome: "transferred", message: "", entry: saved, date };
   } catch (error) {
     console.error(error);
 
@@ -67,13 +70,27 @@ async function transferEntry(id: string): Promise<TransferResult> {
   }
 }
 
-// One after another, so the lines are created in the order of the ids.
-export async function transferEntries(ids: string[]): Promise<TransferResult[]> {
+// One after another, so the lines are created in the order of the ids; then
+// the attendance of every day with a transferred entry is written.
+export async function transferEntries(ids: string[]): Promise<TransferResponse> {
   const results: TransferResult[] = [];
+  const dates = new Set<string>();
 
   for (const id of ids) {
-    results.push(await transferEntry(id));
+    const { date, ...result } = await transferEntry(id);
+
+    if (date) {
+      dates.add(date);
+    }
+
+    results.push(result);
   }
 
-  return results;
+  const attendances: AttendanceResult[] = [];
+
+  for (const date of dates) {
+    attendances.push(await writeAttendance(date));
+  }
+
+  return { results, attendances };
 }

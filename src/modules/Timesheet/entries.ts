@@ -1,3 +1,4 @@
+import type { AttendanceResult } from "./attendance";
 import { addDuration, completeTime, formatTime, getDuration, parseTime, roundTime } from "@/lib/time";
 
 // Odoo models: "project" is project.task, "helpdesk" is helpdesk.ticket.
@@ -72,6 +73,13 @@ export type TransferResult = {
   outcome: "transferred" | "skipped" | "failed";
   message: string;
   entry: TimesheetEntry | null;
+};
+
+// Answer of a transfer: one result per id, one attendance result per day with
+// a transferred entry.
+export type TransferResponse = {
+  results: TransferResult[];
+  attendances: AttendanceResult[];
 };
 
 // A page as delivered by the API: one day with its entries in row order.
