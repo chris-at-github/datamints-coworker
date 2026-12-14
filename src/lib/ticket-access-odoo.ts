@@ -1,12 +1,13 @@
 // Server only: reads a released ticket from Odoo as Markdown for Claude Code
-// and writes its internal notes and subtasks.
+// and writes its internal notes, subtasks and editable fields.
 import { readAttachmentUrlTemplate, readTicketUrlTemplates } from "@/lib/odoo";
 import { callOdoo, getOdooTimeZone, getOdooUid } from "@/lib/odoo-client";
 import { fromOdooDatetime, getTimeZoneOffset, toOdooDatetime } from "@/lib/odoo-datetime";
-import { markdownToOdooHtml, odooHtmlToMarkdown } from "@/lib/odoo-html";
+import { findFormattingLoss, markdownToOdooHtml, odooHtmlToMarkdown } from "@/lib/odoo-html";
 import { completeSaleLine, getNewTicketValues, ODOO_MODELS } from "@/lib/odoo-new-ticket";
 import { getFileType, MAX_FILE_BYTES } from "@/lib/ticket-access-files";
 import { TicketAccessError } from "@/lib/ticket-access-repository";
+import { EDITABLE_FIELDS, type EditableField, type FieldValues } from "@/lib/ticket-access-revisions";
 import { formatFileSize, type MessageAttachment, type MessageRecipient } from "@/modules/TicketAccess/access";
 import { messageToHtml } from "@/modules/TicketAccess/message";
 import type { Ticket, TicketType } from "@/modules/Timesheet/entries";
@@ -110,13 +111,23 @@ function section(heading: string, body: string): string {
   return `## ${heading}\n\n${body || "_Empty_"}`;
 }
 
+// A description section; formatting an update would lose is named below the
+// heading, so Claude Code can tell the user before changing the field.
+function descriptionSection(heading: string, html: Html): string {
+  const losses = findFormattingLoss(html);
+  const warning = losses.length > 0 ? `_An update of this field loses: ${losses.join(", ")}._\n\n` : "";
+
+  return section(heading, warning + odooHtmlToMarkdown(html));
+}
+
 // The ticket with description, internal description, subtasks, attachments
-// and the conversation as one Markdown document. Every message shows its Odoo
-// id; the notes posted through Ticket Access are marked.
+// and the conversation as one Markdown document, and the raw values of the
+// editable fields. Every message shows its Odoo id; the notes posted through
+// Ticket Access are marked.
 export async function readTicketMarkdown(
   ticket: Ticket,
   own: { noteIds: ReadonlySet<number>; subtaskIds: ReadonlySet<number> } = { noteIds: new Set(), subtaskIds: new Set() },
-): Promise<string> {
+): Promise<{ markdown: string; fields: FieldValues }> {
   const model = ODOO_MODELS[ticket.type];
   const [[record], messages, attachments, subtasks, internalSubtypes] = await Promise.all([
     callOdoo<OdooRecord[]>(model, "read", { ids: [ticket.odooId], fields: RECORD_FIELDS[ticket.type] }),
@@ -160,8 +171,8 @@ export async function readTicketMarkdown(
   const parts = [
     `# ${ticket.number} ${record.name}`,
     facts.join("\n"),
-    section("Description", odooHtmlToMarkdown(record.description)),
-    section("Internal description", odooHtmlToMarkdown(record.internal_description)),
+    descriptionSection("Description", record.description),
+    descriptionSection("Internal description", record.internal_description),
     ticket.type === "project"
       ? section(
           "Subtasks",
@@ -183,7 +194,10 @@ export async function readTicketMarkdown(
     section("Conversation", conversation.join("\n\n")),
   ];
 
-  return parts.filter(Boolean).join("\n\n");
+  return {
+    markdown: parts.filter(Boolean).join("\n\n"),
+    fields: { title: record.name, description: record.description || "", internalDescription: record.internal_description || "" },
+  };
 }
 
 export type NoteFile = { fileName: string; mimeType: string; bytes: Buffer };
@@ -298,7 +312,7 @@ export async function readAttachment(ticket: Ticket, attachmentId: number): Prom
   };
 }
 
-export type SubtaskContent = {
+export type TicketContent = {
   title?: string;
   // Markdown; converted to Odoo's HTML.
   description?: string;
@@ -306,7 +320,7 @@ export type SubtaskContent = {
 };
 
 // The Odoo values of the given fields; an empty description clears it.
-function toTaskValues({ title, description, internalDescription }: SubtaskContent): Record<string, unknown> {
+function toTaskValues({ title, description, internalDescription }: TicketContent): Record<string, unknown> {
   return {
     ...(title !== undefined ? { name: title.trim() } : {}),
     ...(description !== undefined ? { description: markdownToOdooHtml(description) } : {}),
@@ -347,7 +361,7 @@ const DEADLINE_DAYS = 7;
 // sets them, no assignees, the first stage of the project, the parent's
 // priority, its deadline if it lies ahead (otherwise a week from today) and
 // shown in the project's views.
-export async function createSubtask(parent: Ticket, content: SubtaskContent): Promise<CreatedSubtask> {
+export async function createSubtask(parent: Ticket, content: TicketContent): Promise<CreatedSubtask> {
   const [task] = await callOdoo<ParentTask[]>("project.task", "read", {
     ids: [parent.odooId],
     fields: ["project_id", "parent_id", "priority", "date_deadline"],
@@ -401,10 +415,42 @@ export async function createSubtask(parent: Ticket, content: SubtaskContent): Pr
   return { odooId, deadline, passedParentDeadline: parentDeadline !== null && !isAhead ? parentDeadline : null };
 }
 
-// Changes title, description or internal description of a task; fields left
-// out stay as they are.
-export async function updateTask(ticket: Ticket, content: SubtaskContent): Promise<void> {
-  await callOdoo("project.task", "write", { ids: [ticket.odooId], vals: toTaskValues(content) });
+const ODOO_FIELDS: Record<EditableField, string> = {
+  title: "name",
+  description: "description",
+  internalDescription: "internal_description",
+};
+
+// Title, description and internal description of a helpdesk ticket or task
+// as Odoo stores them, the descriptions as HTML.
+export async function readEditableFields(ticket: Ticket): Promise<FieldValues> {
+  const [record] = await callOdoo<Pick<OdooRecord, "name" | "description" | "internal_description">[]>(
+    ODOO_MODELS[ticket.type],
+    "read",
+    { ids: [ticket.odooId], fields: Object.values(ODOO_FIELDS) },
+  );
+
+  if (!record) {
+    throw new Error(`Ticket ${ticket.number} is no longer available in Odoo.`);
+  }
+
+  return { title: record.name, description: record.description || "", internalDescription: record.internal_description || "" };
+}
+
+// Writes raw Odoo values (HTML for the descriptions), e.g. to restore a
+// revision; fields left out stay as they are.
+export async function writeEditableFields(ticket: Ticket, values: Partial<FieldValues>): Promise<void> {
+  const vals = Object.fromEntries(
+    EDITABLE_FIELDS.flatMap((field) => (values[field] === undefined ? [] : [[ODOO_FIELDS[field], values[field] || false]])),
+  );
+
+  await callOdoo(ODOO_MODELS[ticket.type], "write", { ids: [ticket.odooId], vals });
+}
+
+// Changes title, description or internal description of a helpdesk ticket or
+// task from Markdown; fields left out stay as they are.
+export async function updateTicket(ticket: Ticket, content: TicketContent): Promise<void> {
+  await callOdoo(ODOO_MODELS[ticket.type], "write", { ids: [ticket.odooId], vals: toTaskValues(content) });
 }
 
 // The subtype of messages to the customer ("Discussions"); its name is

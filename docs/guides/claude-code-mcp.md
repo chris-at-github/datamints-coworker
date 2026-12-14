@@ -119,6 +119,10 @@ verbinden (reconnect) oder eine neue Sitzung starten.
 8. Eine Nachricht an den Kunden bereitet Claude Code nur als Entwurf vor
    (`ticket_access_draft_message`), z. B. „Entwirf eine Antwort an den Kunden
    in O-8797.“ Senden kannst nur du auf der Detailseite der Freigabe.
+9. Titel, Beschreibung und interne Beschreibung jedes freigegebenen Tickets
+   überarbeitet Claude Code mit `ticket_access_update`, z. B. „Ergänze in
+   O-8797 die Umsetzungshinweise.“ Es zeigt dir die Änderung vorher und
+   schreibt erst nach deiner Freigabe.
 
 **Hinweise:**
 
@@ -143,9 +147,24 @@ verbinden (reconnect) oder eine neue Sitzung starten.
   anzeigen“ gesetzt. Frist: die der Elternaufgabe, wenn sie noch in der
   Zukunft liegt, sonst heute + 7 Tage; eine abgelaufene Frist meldet Claude
   Code. Die Regeln stehen in `prompts/ticket-access/subtask.md`.
-- Claude Code ändert nur Unteraufgaben, die es selbst angelegt hat (laut
-  Log), und überarbeitet dabei den vorhandenen Text. Löschen geht nur in
-  Odoo selbst.
+- Beim Ändern von Titel und Beschreibungen überarbeitet Claude Code den
+  vorhandenen Text: Struktur und Formulierungen bleiben, gelöscht wird nur
+  nach Rückfrage. Die Regeln stehen ebenfalls in
+  `prompts/ticket-access/subtask.md`. Das Ticket wandert wie bei einer
+  Notiz auf „In Bearbeitung“.
+- Hat sich ein Feld in Odoo seit dem letzten `ticket_access_read` geändert,
+  lehnt `ticket_access_update` ab; Claude Code muss neu lesen.
+- Odoo speichert HTML, Claude Code schreibt Markdown. Was dabei verloren
+  ginge (Bilder mit Größe, Farben, Schriftgrößen, Ausrichtung,
+  Unterstreichung, Tabellen mit Listen oder Zeilenumbrüchen in Zellen),
+  nennt `ticket_access_read` an der Beschreibung. Das Update schreibt so ein
+  Feld nur mit `acceptFormattingLoss` nach Rückfrage. Einfache Tabellen
+  bleiben als Markdown-Tabelle erhalten.
+- Jedes Update legt einen Vorher-Stand als rohes HTML an, der einen Tag
+  lang bleibt. `ticket_access_restore` schreibt ihn unverändert zurück,
+  z. B. wenn ein Update die Formatierung zerstört hat; `ticket_access_read`
+  listet die Stände. Abgelaufene Stände räumt der nächste Aufruf weg.
+- Unteraufgaben oder Tickets löschen geht nur in Odoo selbst.
 - In der Übersicht steht eine angelegte Unteraufgabe als eigene Freigabe mit
   Link zur Freigabe der Elternaufgabe; ein Widerruf der Elternaufgabe lässt
   sie bestehen. Im Log führt „Task …“ direkt zur Aufgabe in Odoo.
@@ -209,13 +228,14 @@ verbinden (reconnect) oder eine neue Sitzung starten.
 | --- | --- |
 | `ticket_access_request` | Freigabe für eine Nummer anfordern; optional `type` (`helpdesk`/`project`) |
 | `list_ticket_access` | Aktive Freigaben |
-| `ticket_access_read` | Ticket als Markdown: Beschreibungen, Unterhaltung mit internen Notizen (je Nachricht die Odoo-ID), Anhänge, Unteraufgaben; eigene Notizen und Unteraufgaben markiert |
+| `ticket_access_read` | Ticket als Markdown: Beschreibungen (mit Hinweis auf verlorene Formatierung), Unterhaltung mit internen Notizen (je Nachricht die Odoo-ID), Anhänge, Unteraufgaben, Vorher-Stände des letzten Tages; eigene Notizen und Unteraufgaben markiert |
 | `ticket_access_comment_rules` | Regeln für interne Notizen |
 | `ticket_access_add_note` | Interne Notiz als Markdown anlegen, optional mit Upload-IDs als Anhänge |
 | `ticket_access_prepare_upload` | Einmalige Upload-URL und `curl`-Befehl für eine Datei |
 | `ticket_access_read_attachment` | Einen Anhang lesen: Bild, Text oder Metadaten |
 | `ticket_access_message_rules` | Regeln für Nachrichten an den Kunden |
 | `ticket_access_draft_message` | Entwurf einer Kundennachricht speichern, optional mit Anhängen des Tickets (senden nur in der App) |
-| `ticket_access_subtask_rules` | Regeln für Unteraufgaben |
+| `ticket_access_subtask_rules` | Regeln für Unteraufgaben und das Überarbeiten von Tickets |
 | `ticket_access_create_subtask` | Unteraufgabe unter einer Projektaufgabe anlegen |
-| `ticket_access_update_subtask` | Titel oder Beschreibungen einer eigenen Unteraufgabe überarbeiten |
+| `ticket_access_update` | Titel oder Beschreibungen eines freigegebenen Tickets überarbeiten; optional `acceptFormattingLoss`, `resumeWork` |
+| `ticket_access_restore` | Vorher-Stand eines Updates (bis einen Tag alt) unverändert zurückschreiben |

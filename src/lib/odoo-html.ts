@@ -53,8 +53,12 @@ const odooMarked = new Marked({
   },
 });
 
+// The classes Odoo's editor gives a table, so it gets borders in Odoo.
+const ODOO_TABLE_CLASS = "table table-bordered o_table";
+
 export function markdownToOdooHtml(markdown: string): string {
-  return odooMarked.parse(markdown.trim(), { async: false });
+  // Raw HTML is escaped above, so every <table> is a Markdown table.
+  return odooMarked.parse(markdown.trim(), { async: false }).replaceAll("<table>", `<table class="${ODOO_TABLE_CLASS}">`);
 }
 
 // The original text below a heading, as text and not as Markdown, since an
@@ -74,11 +78,67 @@ export function originalToOdooHtml(heading: string, rawText: string): string {
 }
 
 // Odoo HTML to Markdown, the way back of markdownToOdooHtml: checklist items
-// become "- [ ]" or "- [x]", lists and links stay. Tables stay HTML, since
-// Markdown tables cannot hold lists or line breaks in cells.
+// become "- [ ]" or "- [x]", lists and links stay. Simple tables become
+// Markdown tables; other tables stay HTML, since Markdown tables cannot hold
+// lists or line breaks in cells.
 const turndown = new TurndownService({ headingStyle: "atx", bulletListMarker: "-", codeBlockStyle: "fenced" });
 
 turndown.keep(["table"]);
+
+// Inline elements a cell of a Markdown table can hold.
+const INLINE_TAGS = new Set(["A", "B", "CODE", "DEL", "EM", "FONT", "I", "S", "SPAN", "STRONG", "SUB", "SUP", "U"]);
+
+const isInline = (element: Element): boolean =>
+  INLINE_TAGS.has(element.nodeName) && Array.from(element.children).every(isInline);
+
+// A cell with inline content only, optionally wrapped in one paragraph like
+// Odoo's editor writes it.
+function isSimpleCell(cell: Element): boolean {
+  if (cell.getAttribute("colspan") || cell.getAttribute("rowspan")) {
+    return false;
+  }
+
+  const children = Array.from(cell.children);
+  const [paragraph] = children;
+  const onlyParagraph =
+    children.length === 1 &&
+    paragraph.nodeName === "P" &&
+    Array.from(cell.childNodes).every((child) => child === paragraph || !child.textContent?.trim());
+
+  return Array.from(onlyParagraph ? paragraph.children : children).every(isInline);
+}
+
+// A table a Markdown table can show: a header row of <th>, then rows of <td>
+// with the same number of cells, inline content only and no nested table.
+function isSimpleTable(table: Element): boolean {
+  if (table.querySelector("table")) {
+    return false;
+  }
+
+  const [header, ...rows] = Array.from(table.querySelectorAll("tr")).map((row) => Array.from(row.children));
+
+  return (
+    header !== undefined &&
+    header.length > 0 &&
+    header.every((cell) => cell.nodeName === "TH" && isSimpleCell(cell)) &&
+    rows.every((cells) => cells.length === header.length && cells.every((cell) => cell.nodeName === "TD" && isSimpleCell(cell)))
+  );
+}
+
+const toTableCell = (cell: Element) =>
+  turndown.turndown(cell.innerHTML).replace(/\s*\n\s*/g, " ").replace(/\|/g, "\\|").trim();
+
+turndown.addRule("simple-table", {
+  filter: (node) => node.nodeName === "TABLE" && isSimpleTable(node),
+  replacement: (_content, node) => {
+    const [header, ...rows] = Array.from((node as Element).querySelectorAll("tr")).map(
+      (row) => `| ${Array.from(row.children).map(toTableCell).join(" | ")} |`,
+    );
+    const separator = `|${" --- |".repeat((node as Element).querySelector("tr")?.children.length ?? 0)}`;
+
+    return `\n\n${[header, separator, ...rows].join("\n")}\n\n`;
+  },
+});
 
 const hasClass = (node: Node | null, name: string) => (node as HTMLElement | null)?.classList?.contains(name) === true;
 const lineEnd = (node: Node) => (node.nextSibling ? "\n" : "");
@@ -110,4 +170,49 @@ turndown.addRule("strikethrough", {
 export function odooHtmlToMarkdown(html: string | false | null | undefined): string {
   // Odoo answers an empty html field as false.
   return html ? turndown.turndown(html).trim() : "";
+}
+
+const STYLE_LOSSES: [RegExp, string][] = [
+  [/(^|;)\s*(color|background(-color)?)\s*:/i, "colored or highlighted text"],
+  [/(^|;)\s*font-size\s*:/i, "font sizes"],
+  [/(^|;)\s*text-align\s*:/i, "text alignment"],
+];
+
+// What writing the field back as Markdown would lose, e.g. ["2 images (size
+// and layout)", "colored or highlighted text"]; empty if the round trip
+// through Markdown keeps it. Layout styles of pasted emails (width, margins)
+// are left out, since they do not change what the text says.
+export function findFormattingLoss(html: string | false | null | undefined): string[] {
+  if (!html) {
+    return [];
+  }
+
+  const losses: string[] = [];
+  const tables = (odooHtmlToMarkdown(html).match(/<table[\s>]/g) ?? []).length;
+  // An image keeps its source, but not its size and classes.
+  const images = (html.match(/<img\s[^>]*>/gi) ?? []).filter((tag) => /\s(class|style|width|height)=/i.test(tag)).length;
+  const styles = [
+    ...Array.from(html.matchAll(/\sstyle="([^"]*)"/gi), (match) => match[1]),
+    ...Array.from(html.matchAll(/<font\s[^>]*\b(color|size)=/gi), (match) => (match[1].toLowerCase() === "color" ? "color:" : "font-size:")),
+  ];
+
+  if (tables > 0) {
+    losses.push("tables with lists, line breaks or merged cells (written back as text)");
+  }
+
+  if (images > 0) {
+    losses.push(`${images} ${images === 1 ? "image" : "images"} (size and layout)`);
+  }
+
+  for (const [pattern, loss] of STYLE_LOSSES) {
+    if (styles.some((style) => pattern.test(style))) {
+      losses.push(loss);
+    }
+  }
+
+  if (/<u[\s>]/i.test(html)) {
+    losses.push("underlined text");
+  }
+
+  return losses;
 }

@@ -1,4 +1,4 @@
-# Unteraufgabe zu einer Odoo-Aufgabe anlegen
+# Unteraufgaben anlegen und Tickets überarbeiten
 
 Eine Unteraufgabe hält einen abgegrenzten Teil der Elternaufgabe fest, z. B.
 einen einzelnen Bug aus dem Testing oder einen Bereich wie „Frontend“ bei
@@ -19,7 +19,7 @@ bearbeiten können.
 - Niemals Passwörter, Zugangsdaten, Tokens oder personenbezogene Daten.
 - Eine Unteraufgabe je Bug bzw. je Bereich.
 - Beim Überarbeiten einer bestehenden Unteraufgabe den vorhandenen Text
-  überarbeiten und ergänzen, nicht ersetzen.
+  überarbeiten und ergänzen, nicht ersetzen (siehe unten).
 
 ## Titel
 
@@ -49,6 +49,24 @@ Kollegen überfliegen sie: kurz halten, wie eine interne Notiz.
 - Commits, Zeilennummern, Methodennamen oder Datenbankspalten nur, wenn
   sie für die Umsetzung gebraucht werden oder der Nutzer danach fragt.
 - Leer lassen, wenn es nichts Internes gibt.
+
+## Bestehende Tickets überarbeiten
+
+Gilt für Titel, Beschreibung und interne Beschreibung jedes freigegebenen
+Tickets, auch für Helpdesk-Tickets und Aufgaben, die andere geschrieben
+haben.
+
+- Vorher das Ticket lesen und dem Nutzer die geplante Änderung zeigen;
+  erst nach seiner Freigabe schreiben.
+- Struktur, Überschriften und Formulierungen beibehalten; gezielt ergänzen
+  oder korrigieren, nicht neu formulieren, was stimmt.
+- Inhalte nur nach Rückfrage löschen, auch wenn sie überholt wirken.
+- Ergänzungen dort einfügen, wo sie inhaltlich hingehören, nicht als
+  Anhang ans Ende.
+- Die Regeln oben zu Titel und Beschreibungen gelten für neuen Text;
+  bestehenden Text nicht daran anpassen, nur weil er anders aufgebaut ist.
+- Nennt `ticket_access_read` Formatierung, die verloren ginge, den Nutzer
+  vor dem Schreiben darauf hinweisen.
 
 ## Format
 

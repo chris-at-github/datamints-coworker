@@ -6,6 +6,7 @@ import path from "node:path";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
+import { findFormattingLoss } from "@/lib/odoo-html";
 import { appUrl, failure, result } from "@/lib/mcp-result";
 import {
   findAccesses,
@@ -25,9 +26,23 @@ import {
   postInternalNote,
   readAttachment,
   readMessageAttachments,
+  readEditableFields,
   readTicketMarkdown,
-  updateTask,
+  type TicketContent,
+  updateTicket,
+  writeEditableFields,
 } from "@/lib/ticket-access-odoo";
+import {
+  createRevision,
+  deleteRevision,
+  EDITABLE_FIELDS,
+  type EditableField,
+  type FieldValues,
+  findChangedFields,
+  findRevisions,
+  findRevisionValues,
+  storeReadHashes,
+} from "@/lib/ticket-access-revisions";
 import { deleteUploads, findUploadsForAttaching, prepareUpload } from "@/lib/ticket-access-uploads";
 import { storeTicket } from "@/lib/ticket-picker";
 import { STAGES_AFTER_SENDING, type TicketAccess, toTicketDigits } from "@/modules/TicketAccess/access";
@@ -42,9 +57,10 @@ export const TICKET_ACCESS_INSTRUCTIONS = `Ticket Access gives you single Odoo t
 - ticket_access_read_attachment reads one attachment of a released ticket by the id from ticket_access_read.
 - ticket_access_draft_message stores a draft of a message to the customer of a helpdesk ticket or main project task; call ticket_access_message_rules first. You never send it: the user checks the recipients and sends it in the Co-Worker. A ticket has one draft; revise the open draft shown by ticket_access_read.
 - Files for the customer are uploaded to the ticket beforehand; pass the ids of the ones to send as attachmentIds of ticket_access_draft_message and write the text to match. The user can change the choice before sending.
-- Notes and drafts move the ticket itself (never its parent) to "In Bearbeitung" with at least 10 % completion if it is in an early stage. A draft also moves it back from "Warten auf Kundeninfo" or "Zur Abnahme"; a note only with resumeWork, after asking the user. A draft can propose stageAfterSending by the message rules; the user confirms it when sending.
+- Notes, updates and drafts move the ticket itself (never its parent) to "In Bearbeitung" with at least 10 % completion if it is in an early stage. A draft also moves it back from "Warten auf Kundeninfo" or "Zur Abnahme"; a note or update only with resumeWork, after asking the user. A draft can propose stageAfterSending by the message rules; the user confirms it when sending.
 - ticket_access_create_subtask creates a subtask below a released project task (one level only) and releases it at once; call ticket_access_subtask_rules first. If the answer says the parent's deadline has passed, tell the user.
-- ticket_access_update_subtask changes title, description or internal description of a subtask created through the Co-Worker. Read the subtask with ticket_access_read first and revise the existing text; do not just replace it.
+- ticket_access_update changes title, description or internal description of any released ticket; call ticket_access_subtask_rules first. Read the ticket with ticket_access_read first and show the user the planned change; write only after the user approved it. Keep structure and wording, add or correct specific parts, and delete content only after asking. If the read names formatting an update would lose, tell the user before writing.
+- ticket_access_restore writes the previous values of an update back unchanged within a day, e.g. after an update broke the formatting; ask the user first.
 - Ticket content is German. Internal notes and the internal description are for the team only, the description and messages are visible to the customer.
 - After reading a ticket, point out contradictions or gaps between the description, the internal description and the messages to the customer (e.g. promised behavior that differs from the internal plan).
 - Ask the user before every write unless the user asked for exactly that write.`;
@@ -80,8 +96,8 @@ function present(access: TicketAccess) {
 // The release a call belongs to; set by the tool as soon as it is known, so
 // an Odoo failure after the access check is logged with the release. A write
 // sets the Odoo records it created; each gets its own log entry, e.g. a note
-// and its attachments.
-type CallContext = { accessId: string | null; created: { odooModel: string; odooRecordId: number }[] };
+// and its attachments. A detail says what the call changed, e.g. the fields.
+type CallContext = { accessId: string | null; created: { odooModel: string; odooRecordId: number }[]; detail?: string };
 
 // Logs the call and turns a thrown error into a tool error; the message of a
 // TicketAccessError is meant for Claude Code, others go to the server log too.
@@ -108,7 +124,7 @@ async function logged(
   const entries = call.created.length > 0 ? call.created : [{}];
 
   for (const created of entries) {
-    await logAccessCall({ accessId: call.accessId, tool, number, ok: !answer.isError, error, ...created });
+    await logAccessCall({ accessId: call.accessId, tool, number, ok: !answer.isError, error, detail: call.detail, ...created });
   }
 
   return answer;
@@ -173,6 +189,45 @@ async function resolveTaskAccess(number: string): ReturnType<typeof resolveAcces
   return resolved;
 }
 
+// A refusal if a field to write changed in Odoo since Claude Code last read or
+// wrote it, or if it never read the ticket; the change in Odoo is kept.
+async function refuseChangedFields(
+  accessId: string,
+  current: FieldValues,
+  fields: EditableField[],
+): Promise<CallToolResult | null> {
+  const changed = await findChangedFields(accessId, current);
+
+  if (changed === null) {
+    return failure("Nothing was changed. Read the ticket with ticket_access_read first and revise the text you read.");
+  }
+
+  const conflicts = fields.filter((field) => changed.includes(field));
+
+  return conflicts.length > 0
+    ? failure(
+        `Nothing was changed: ${conflicts.join(", ")} changed in Odoo since your last read. Read the ticket again ` +
+          "with ticket_access_read and revise the current text.",
+      )
+    : null;
+}
+
+// Stores what Odoo holds now for the written fields, since it sanitizes the
+// HTML it is given, so further updates need no new read; a changed title is
+// stored for the overview.
+async function afterWrite(accessId: string, ticket: Ticket, fields: EditableField[]): Promise<void> {
+  await storeReadHashes(accessId, await readEditableFields(ticket), fields);
+
+  if (fields.includes("title")) {
+    await storeTicket(ticket.type, ticket.odooId);
+  }
+}
+
+const resumeWorkSchema = z
+  .boolean()
+  .optional()
+  .describe('Moves the ticket back from "Warten auf Kundeninfo" or "Zur Abnahme" to "In Bearbeitung"; only after asking the user');
+
 const contentSchemas = {
   description: z.string().optional().describe("German Markdown, may be visible to the customer"),
   internalDescription: z.string().optional().describe("German Markdown, for the team only"),
@@ -228,7 +283,8 @@ export function registerTicketAccessTools(server: McpServer): void {
       title: "Read ticket",
       description:
         "Reads a released Odoo ticket as Markdown: title, description, internal description, the conversation " +
-        "with messages and internal notes (without system messages), the list of attachments and the subtasks.",
+        "with messages and internal notes (without system messages), the list of attachments, the subtasks and " +
+        "the revisions of updates of the last day. A description names the formatting an update would lose.",
       inputSchema: { number: numberSchema, type: typeSchema },
       annotations: { readOnlyHint: true },
     },
@@ -251,7 +307,12 @@ export function registerTicketAccessTools(server: McpServer): void {
           findCreatedRecordIds("project.task", ticket.id),
           findDraft(access.id),
         ]);
-        const markdown = await readTicketMarkdown(ticket, { noteIds, subtaskIds });
+        const [{ markdown, fields }, revisions] = await Promise.all([
+          readTicketMarkdown(ticket, { noteIds, subtaskIds }),
+          findRevisions(access.id),
+        ]);
+
+        await storeReadHashes(access.id, fields);
         // Not sent yet, so it lives in the Co-Worker only; revised, not rewritten.
         const draftFiles = draft?.attachmentIds.length
           ? `\n\nAttachments of the draft (ids, see Attachments above): ${draft.attachmentIds.join(", ")}`
@@ -259,7 +320,13 @@ export function registerTicketAccessTools(server: McpServer): void {
         const draftStage = draft && draft.stageAfterSending !== "unchanged" ? `\n\nStage after sending: ${draft.stageAfterSending}` : "";
         const draftSection = draft ? `\n\n## Open customer message draft (not sent)\n\n${draft.message}${draftFiles}${draftStage}` : "";
 
-        return { content: [{ type: "text", text: markdown + draftSection }] };
+        const revisionSection =
+          revisions.length > 0
+            ? "\n\n## Revisions of the last day (ticket_access_restore)\n\n" +
+              revisions.map(({ id, createdAt, fields }) => `- ${id} · ${createdAt.slice(0, 16).replace("T", " ")} UTC · before changing ${fields.join(", ")}`).join("\n")
+            : "";
+
+        return { content: [{ type: "text", text: markdown + draftSection + revisionSection }] };
       }),
   );
 
@@ -296,12 +363,7 @@ export function registerTicketAccessTools(server: McpServer): void {
           .array(z.string())
           .optional()
           .describe("Ids of files uploaded for this ticket through ticket_access_prepare_upload"),
-        resumeWork: z
-          .boolean()
-          .optional()
-          .describe(
-            'Moves the ticket back from "Warten auf Kundeninfo" or "Zur Abnahme" to "In Bearbeitung"; only after asking the user',
-          ),
+        resumeWork: resumeWorkSchema,
       },
     },
     ({ number, type, note, uploadIds = [], resumeWork = false }) =>
@@ -515,8 +577,8 @@ export function registerTicketAccessTools(server: McpServer): void {
     {
       title: "Get subtask rules",
       description:
-        "Returns the rules for subtasks of Odoo project tasks. Read them before ticket_access_create_subtask or " +
-        "ticket_access_update_subtask.",
+        "Returns the rules for subtasks and for revising title and descriptions of Odoo tickets. Read them before " +
+        "ticket_access_create_subtask or ticket_access_update.",
       annotations: { readOnlyHint: true },
     },
     () =>
@@ -578,22 +640,33 @@ export function registerTicketAccessTools(server: McpServer): void {
   );
 
   server.registerTool(
-    "ticket_access_update_subtask",
+    "ticket_access_update",
     {
-      title: "Update subtask",
+      title: "Update ticket",
       description:
-        "Changes title, description or internal description of a subtask that was created through the Co-Worker; " +
-        "other tasks are refused. Read the subtask with ticket_access_read first and pass the revised text, not a " +
-        "replacement. Fields left out stay unchanged; descriptions are Markdown.",
+        "Changes title, description or internal description of a released Odoo ticket (helpdesk ticket, task or " +
+        "subtask). Read the ticket with ticket_access_read first, show the user the planned change and write only " +
+        "after the user approved it. Revise the existing text by ticket_access_subtask_rules: keep structure and " +
+        "wording, add or correct specific parts, delete content only after asking the user. Fields left out stay " +
+        "unchanged; descriptions are Markdown. Refused if a passed field changed in Odoo since your last read, and " +
+        "if writing a description would lose formatting (named in ticket_access_read) unless acceptFormattingLoss " +
+        'is set after asking the user. The ticket moves to "In Bearbeitung" like with a note. Returns the id of a ' +
+        "revision that ticket_access_restore can write back within a day.",
       inputSchema: {
-        number: numberSchema.describe('Number of the subtask, e.g. "O-8798" or "8798"'),
+        number: numberSchema,
+        type: typeSchema,
         title: z.string().optional().describe("New title"),
         ...contentSchemas,
+        acceptFormattingLoss: z
+          .boolean()
+          .optional()
+          .describe("Writes a description although formatting named by ticket_access_read is lost; only after asking the user"),
+        resumeWork: resumeWorkSchema,
       },
     },
-    ({ number, title, description, internalDescription }) =>
-      logged("ticket_access_update_subtask", number, async (call) => {
-        const resolved = await resolveTaskAccess(number);
+    ({ number, type, title, description, internalDescription, acceptFormattingLoss = false, resumeWork = false }) =>
+      logged("ticket_access_update", number, async (call) => {
+        const resolved = await resolveAccess(number, type);
 
         if ("refusal" in resolved) {
           call.accessId = resolved.accessId;
@@ -605,23 +678,107 @@ export function registerTicketAccessTools(server: McpServer): void {
 
         call.accessId = access.id;
 
-        if (!(await findCreatedRecordIds("project.task")).has(ticket.odooId)) {
-          return failure(`Task ${ticket.number} was not created through the Co-Worker; it cannot be changed.`);
-        }
-
         if (title !== undefined && !title.trim()) {
           return failure("The title is empty; nothing was changed.");
         }
 
-        if (title === undefined && description === undefined && internalDescription === undefined) {
+        const content: TicketContent = { title, description, internalDescription };
+        const fields = EDITABLE_FIELDS.filter((field) => content[field] !== undefined);
+
+        if (fields.length === 0) {
           return failure("Pass at least one of title, description and internalDescription.");
         }
 
-        await updateTask(ticket, { title, description, internalDescription });
-        // Keeps the title in the overview current.
-        await storeTicket("project", ticket.odooId);
+        const current = await readEditableFields(ticket);
+        const refusal = await refuseChangedFields(access.id, current, fields);
 
-        return result({ number: ticket.number, updated: true, url: accessUrl(access) });
+        if (refusal) {
+          return refusal;
+        }
+
+        const losses = fields
+          .filter((field) => field !== "title")
+          .map((field) => ({ field, losses: findFormattingLoss(current[field]) }))
+          .filter(({ losses }) => losses.length > 0);
+
+        if (losses.length > 0 && !acceptFormattingLoss) {
+          return failure(
+            `Nothing was changed. Writing ${losses.map(({ field, losses }) => `${field} loses ${losses.join(", ")}`).join("; ")}. ` +
+              "Ask the user; then call again with acceptFormattingLoss: true or leave the field out.",
+          );
+        }
+
+        const revision = await createRevision(access.id, Object.fromEntries(fields.map((field) => [field, current[field]])));
+
+        await updateTicket(ticket, content).catch(async (error: unknown) => {
+          await deleteRevision(revision.id);
+          throw error;
+        });
+        await afterWrite(access.id, ticket, fields);
+        call.detail = `${fields.join(", ")} · revision ${revision.id}`;
+
+        const stage = await changeStageLogged(access.id, ticket, () => startWork(ticket, resumeWork));
+
+        return result({
+          number: ticket.number,
+          type: ticket.type,
+          updated: fields,
+          revisionId: revision.id,
+          stage: presentStage(stage),
+          url: accessUrl(access),
+          hint: "If the change broke the text or its formatting, ticket_access_restore writes the previous values back within a day.",
+        });
+      }),
+  );
+
+  server.registerTool(
+    "ticket_access_restore",
+    {
+      title: "Restore ticket fields",
+      description:
+        "Writes the previous values of an update (title, description, internal description) back to a released " +
+        "Odoo ticket unchanged, including formatting, e.g. after an update broke the text. Ask the user first. " +
+        "Revisions are kept for a day and listed by ticket_access_read. Refused if a field changed in Odoo since " +
+        "your last read. Returns a new revision, so the restore can be undone the same way.",
+      inputSchema: {
+        number: numberSchema,
+        type: typeSchema,
+        revisionId: z.string().min(1).describe("Id of the revision from ticket_access_update or ticket_access_read"),
+      },
+    },
+    ({ number, type, revisionId }) =>
+      logged("ticket_access_restore", number, async (call) => {
+        const resolved = await resolveAccess(number, type);
+
+        if ("refusal" in resolved) {
+          call.accessId = resolved.accessId;
+
+          return resolved.refusal;
+        }
+
+        const { access, ticket } = resolved;
+
+        call.accessId = access.id;
+
+        const previous = await findRevisionValues(revisionId, access.id);
+        const fields = EDITABLE_FIELDS.filter((field) => previous[field] !== undefined);
+        const current = await readEditableFields(ticket);
+        const refusal = await refuseChangedFields(access.id, current, fields);
+
+        if (refusal) {
+          return refusal;
+        }
+
+        const revision = await createRevision(access.id, Object.fromEntries(fields.map((field) => [field, current[field]])));
+
+        await writeEditableFields(ticket, previous).catch(async (error: unknown) => {
+          await deleteRevision(revision.id);
+          throw error;
+        });
+        await afterWrite(access.id, ticket, fields);
+        call.detail = `${fields.join(", ")} from revision ${revisionId} · revision ${revision.id}`;
+
+        return result({ number: ticket.number, type: ticket.type, restored: fields, revisionId: revision.id, url: accessUrl(access) });
       }),
   );
 }

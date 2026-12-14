@@ -170,9 +170,14 @@ model TicketAccess {
   revokedAt       DateTime?
   // Last MCP call for this release, including refused ones.
   lastActivityAt  DateTime?
+  // JSON of SHA-256 hashes of the Odoo values of title, description and
+  // internal description as Claude Code last read or wrote them; an update is
+  // refused if Odoo changed a field since. Empty until the first read.
+  readHashes      String            @default("")
   logs            TicketAccessLog[]
   uploads         TicketAccessUpload[]
   draft           TicketAccessDraft?
+  revisions       TicketAccessRevision[]
 
   @@index([status])
 }
@@ -217,6 +222,22 @@ model TicketAccessUpload {
   // attaching.
   expiresAt  DateTime
 
+  @@index([expiresAt])
+}
+
+// The Odoo values of the fields an update changed, as they were before, so
+// Claude Code can restore them without loss; kept for a day.
+model TicketAccessRevision {
+  id        String       @id
+  accessId  String
+  access    TicketAccess @relation(fields: [accessId], references: [id], onDelete: Cascade)
+  // JSON of the previous raw Odoo values by field ("title", "description",
+  // "internalDescription"); HTML for the descriptions, empty if it was empty.
+  values    String
+  createdAt DateTime     @default(now())
+  expiresAt DateTime
+
+  @@index([accessId, createdAt])
   @@index([expiresAt])
 }
 
