@@ -306,6 +306,16 @@ export async function findTransferredTimes(date: string): Promise<{ startTime: s
   });
 }
 
+// Start times of the entries of a page, empty ones included; the basis of the check-in.
+export async function findStartTimes(pageId: string): Promise<string[]> {
+  const entries = await prisma.timesheetEntry.findMany({
+    where: { deletedAt: null, pageId },
+    select: { startTime: true },
+  });
+
+  return entries.map((entry) => entry.startTime);
+}
+
 // The next transfer creates a new line; the old line in Odoo is not touched.
 export async function unlinkTransfer(id: string): Promise<TimesheetEntry | null> {
   const { count } = await prisma.timesheetEntry.updateMany({

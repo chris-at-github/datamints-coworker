@@ -1,4 +1,5 @@
 import { formatDate } from "@/lib/date";
+import type { CheckInResult } from "./attendance";
 import {
   createEmptyEntries,
   type PageSummary,
@@ -56,6 +57,15 @@ export async function transferEntries(ids: string[]): Promise<TransferResponse> 
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ ids }),
+  });
+}
+
+// Checks in to Odoo if the page is today's and Odoo has no attendance today yet.
+export async function checkIn(pageId: string): Promise<CheckInResult> {
+  return request<CheckInResult>("/api/attendance/check-in", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ pageId }),
   });
 }
 

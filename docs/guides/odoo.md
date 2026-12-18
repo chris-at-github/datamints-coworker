@@ -143,6 +143,13 @@ ddev exec 'curl -s -X POST -H "Authorization: bearer $(grep ^ODOO_API_KEY= .env 
   Toast nach der Übertragung das.
 - Gelöschte oder per Unlink gelöste Einträge zählen erst bei der nächsten
   Übertragung des Tages nicht mehr mit.
+- Der erste ausgefüllte Eintrag auf der Seite von heute checkt in Odoo ein
+  (ohne Check-out), sofern es heute noch keine Anwesenheit gibt. Offene
+  Anwesenheiten von Vortagen werden dabei gelöscht. Die Übertragung am Abend
+  ersetzt den Check-in durch die gebuchten Blöcke.
+- Odoo erlaubt nur eine offene Anwesenheit: Solange eine offen ist, lehnt Odoo
+  jede weitere ab, auch manuell angelegte für andere Tage. Erst schließen oder
+  löschen.
 
 ## Ticket-Links konfigurieren
 

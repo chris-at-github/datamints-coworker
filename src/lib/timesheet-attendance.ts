@@ -1,8 +1,13 @@
 import { callOdoo, getOdooTimeZone, getOdooUid } from "@/lib/odoo-client";
-import { fromLocalTime, toOdooDatetime } from "@/lib/odoo-datetime";
-import { formatDuration } from "@/lib/time";
-import { findTransferredTimes } from "@/lib/timesheet-repository";
-import { type AttendanceResult, formatAttendanceBlocks, getAttendanceBlocks } from "@/modules/Timesheet/attendance";
+import { fromLocalTime, toLocalDay, toLocalTime, toOdooDatetime } from "@/lib/odoo-datetime";
+import { formatDuration, parseTime } from "@/lib/time";
+import { findPageDate, findStartTimes, findTransferredTimes } from "@/lib/timesheet-repository";
+import {
+  type AttendanceResult,
+  type CheckInResult,
+  formatAttendanceBlocks,
+  getAttendanceBlocks,
+} from "@/modules/Timesheet/attendance";
 
 const ATTENDANCE_MODEL = "hr.attendance";
 
@@ -100,5 +105,66 @@ export async function writeAttendance(date: string): Promise<AttendanceResult> {
     const message = error instanceof Error ? error.message : "Attendance failed";
 
     return { date, outcome: "failed", blocks: formatted, message };
+  }
+}
+
+// Checks in at the earliest start of the page's entries (now if none has a
+// start or it lies ahead) if the page is today's page in Odoo's time zone and
+// Odoo has no own attendance for today. Open attendances of previous days are deleted
+// first: they were never transferred, and Odoo allows only one open attendance.
+// The transfer in the evening replaces the check-in with the booked blocks.
+// Returns null if the page does not exist.
+export async function checkIn(pageId: string): Promise<CheckInResult | null> {
+  const date = await findPageDate(pageId);
+
+  if (date === null) {
+    return null;
+  }
+
+  try {
+    const [employeeId, timeZone] = await Promise.all([getEmployeeId(), getOdooTimeZone()]);
+    const now = new Date();
+
+    if (date !== toLocalDay(now, timeZone)) {
+      return { outcome: "not-today" };
+    }
+
+    const dayStart = toOdooDatetime(fromLocalTime(date, 0, timeZone));
+    const staleIds = await callOdoo<number[]>(ATTENDANCE_MODEL, "search", {
+      domain: [
+        ["employee_id", "=", employeeId],
+        ["check_in", "<", dayStart],
+        ["check_out", "=", false],
+      ],
+    });
+
+    if (staleIds.length > 0) {
+      await callOdoo<boolean>(ATTENDANCE_MODEL, "unlink", { ids: staleIds });
+    }
+
+    const todayCount = await callOdoo<number>(ATTENDANCE_MODEL, "search_count", {
+      domain: [
+        ["employee_id", "=", employeeId],
+        ["check_in", ">=", dayStart],
+      ],
+    });
+
+    if (todayCount > 0) {
+      return { outcome: "exists" };
+    }
+
+    const starts = (await findStartTimes(pageId)).map(parseTime).filter((minutes) => minutes !== null);
+    const earliest = starts.length > 0 ? fromLocalTime(date, Math.min(...starts), timeZone) : now;
+    const checkInAt = earliest < now ? earliest : now;
+
+    await callOdoo<number[]>(ATTENDANCE_MODEL, "create", {
+      vals_list: [{ employee_id: employeeId, check_in: toOdooDatetime(checkInAt) }],
+    });
+
+    return { outcome: "checked-in", checkIn: toLocalTime(checkInAt, timeZone) };
+  } catch (error) {
+    console.error(error);
+
+    return { outcome: "failed", message: error instanceof Error ? error.message : "Check-in failed" };
   }
 }

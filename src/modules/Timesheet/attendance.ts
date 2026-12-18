@@ -109,3 +109,23 @@ export function getAttendanceToasts(attendances: AttendanceResult[]): ShowToastO
     return [{ title: `Attendance ${blocks}`, description: message || undefined, type: message ? "error" : "success" }];
   });
 }
+
+// The check-in after the first filled entry of today's page, checkIn as "HH:MM"; "exists" if Odoo
+// has an attendance for today already, "not-today" for pages of other days.
+export type CheckInResult =
+  | { outcome: "checked-in"; checkIn: string }
+  | { outcome: "exists" | "not-today" }
+  | { outcome: "failed"; message: string };
+
+// Only a new check-in or a failure shows a toast.
+export function getCheckInToast(result: CheckInResult): ShowToastOptions | null {
+  if (result.outcome === "checked-in") {
+    return { title: `Checked in at ${result.checkIn}`, type: "success" };
+  }
+
+  if (result.outcome === "failed") {
+    return { title: "Check-in failed", description: result.message, type: "error" };
+  }
+
+  return null;
+}

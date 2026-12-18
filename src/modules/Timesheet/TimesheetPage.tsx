@@ -1,7 +1,7 @@
 "use client";
 
 import { ArchiveIcon, ArchiveRestoreIcon, CircleCheckIcon, PlusIcon, SparklesIcon, UploadIcon, XIcon } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ActionBar, ActionBarNote, ActionBarSpacer } from "@/components/ActionBar/ActionBar";
 import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState/EmptyState";
@@ -15,8 +15,8 @@ import { Tabs } from "@/components/Tabs";
 import { Tag } from "@/components/Tag/Tag";
 import { type ShowToastOptions, useToast } from "@/components/Toast/Toast";
 import { formatDate } from "@/lib/date";
-import { deleteEntry, restoreEntry, saveEntry, transferEntries } from "./api";
-import { getAttendanceToasts } from "./attendance";
+import { checkIn, deleteEntry, restoreEntry, saveEntry, transferEntries } from "./api";
+import { getAttendanceToasts, getCheckInToast } from "./attendance";
 import {
   applyTransferFields,
   createEmptyEntries,
@@ -128,6 +128,8 @@ export function TimesheetPage({
   const { trackSave, waitForSaves } = usePendingSaves();
   const { showToast } = useToast();
   const { flashIds, flash } = useRowFlash();
+  // Set after the first check-in request, so later saves do not ask Odoo again.
+  const hasCheckedInRef = useRef(false);
   // Only the review fields are taken over, so edits made during the run stay.
   const reviewRun = useReviewRun((reviewed) => {
     replaceEntry(reviewed.id, (entry) => ({
@@ -160,6 +162,31 @@ export function TimesheetPage({
     }
 
     trackSave(saveEntry(page.id, nextEntry));
+    checkInOnFirstEntry(nextEntry);
+  }
+
+  // The first filled entry of today's page checks in to Odoo; the server checks
+  // the day and an existing attendance again. Asked once per mounted page and
+  // after the pending saves, so the server sees the start time of this entry.
+  function checkInOnFirstEntry(entry: TimesheetEntry) {
+    if (hasCheckedInRef.current || isEntryEmpty(entry) || page.date !== formatDate(new Date())) {
+      return;
+    }
+
+    hasCheckedInRef.current = true;
+    waitForSaves()
+      .then(() => checkIn(page.id))
+      .then((result) => {
+        const toast = getCheckInToast(result);
+
+        if (toast) {
+          showToast(toast);
+        }
+      })
+      .catch((error: unknown) => {
+        console.error(error);
+        showToast({ title: "Check-in failed", type: "error" });
+      });
   }
 
   function handleTicketSave(entryId: string, ticket: Ticket | null) {
@@ -167,6 +194,7 @@ export function TimesheetPage({
 
     replaceEntry(entryId, () => nextEntry);
     trackSave(saveEntry(page.id, nextEntry));
+    checkInOnFirstEntry(nextEntry);
   }
 
   // Selected rows without any value are left out silently, they are no mistake.
