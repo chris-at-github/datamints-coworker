@@ -30,8 +30,8 @@ instead.
 - [x] Entries on pages of other days never check in.
 - [x] Open attendances of previous days are deleted before the check-in.
 - [x] After a successful check-in a toast shows "Checked in at HH:MM".
-- [ ] If the check-in fails, the entry stays saved and an error toast is shown.
-- [ ] The transfer in the evening replaces the check-in with the booked blocks
+- [x] If the check-in fails, the entry stays saved and an error toast is shown.
+- [x] The transfer in the evening replaces the check-in with the booked blocks
       (existing behaviour, only tested).
 - [x] `ddev exec npm run lint` passes without findings.
 
@@ -85,7 +85,7 @@ instead.
 - [x] `TimesheetPage`: after saving a non-empty entry on today's page, call it
       once per mounted page; toast on success and on error
 - [x] Check-in at the earliest start of the page's entries, capped at now
-- [ ] Manual test against Odoo: first entry today, existing attendance today,
+- [x] Manual test against Odoo: first entry today, existing attendance today,
       page of another day, open attendance of yesterday, error case, transfer
       replaces the check-in
 - [x] Update `docs/guides/odoo.md` (attendance) after asking the user
