@@ -48,6 +48,9 @@ ddev exec supervisorctl start webextradaemons:nextjs    # wieder starten
   Container neu startet.
 - Ein Status `FATAL` heißt: Der Start ist mehrfach gescheitert, z. B. weil
   `node_modules/` fehlte. Nach der Ursache `restart` ausführen.
+- Nach einem Branch-Wechsel oder Merge, der eine Route entfernt und wieder
+  anlegt, kann der Dev-Server sie verlieren: Die Datei ist da, die Route
+  antwortet aber mit **404**. Dann den Dev-Server mit `restart` neu starten.
 
 ## Befehle im Container ausführen
 
