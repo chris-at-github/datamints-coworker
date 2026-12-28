@@ -129,25 +129,25 @@ einem CSS-Modul) bleibt trotz `hidden`-Attribut sichtbar.
 
 ## Schrift über `next/font`
 
-**Problem:** Die Schrift soll ohne Anfrage an Google zur Laufzeit geladen
-werden, nur in den Schnitten, die das Design braucht.
+**Problem:** Die Schrift soll ohne Anfrage an Google geladen werden, weder zur
+Laufzeit noch beim Bauen, und nur in den Schnitten, die das Design braucht.
 
-**Vorgehen:** `src/app/layout.tsx` lädt DM Sans über `next/font/google` (die
-Dateien lädt der Build herunter und liefert sie selbst aus). Die Variable
-`--font-family-default` wird am `<html>` gesetzt und überschreibt den
-Fallback-Wert aus `variables.css`.
+**Vorgehen:** `src/app/layout.tsx` lädt DM Sans über `next/font/local` aus
+`src/app/fonts/`. Die Variable `--font-family-default` wird am `<html>` gesetzt
+und überschreibt den Fallback-Wert aus `variables.css`.
 
 **Hinweise:**
 
-- Nur 400 und 500 sowie 400 kursiv. 600 und fett werden nicht verwendet.
-- Kursiv steht in einem eigenen `DM_Sans(...)`-Aufruf. Mit
-  `style: ["normal", "italic"]` in einem Aufruf antwortet der Turbopack-Dev-Server
-  auf jede Seite mit 500 („next/font/google queries have exactly one entry“),
-  der Build läuft dagegen durch. Beide Aufrufe ergeben eine gemeinsame Familie
-  „DM Sans“.
-- Ein `next/font`-Aufruf muss einer Konstante zugewiesen und verwendet werden,
-  deshalb setzt auch der Kursiv-Aufruf eine (sonst ungenutzte) Variable am
-  `<html>`.
+- Nur 400 und 500 (eine variable Datei) sowie 400 kursiv. 600 und fett werden
+  nicht verwendet.
+- Beide Dateien stehen in einem `localFont(...)`-Aufruf und bilden so eine
+  gemeinsame Familie.
+- Nicht `next/font/google`: Google liefert zeitweise Font-URLs mit `&`
+  (`fonts.gstatic.com/l/font?kit=…&skey=…`). Turbopack bricht dann auf jeder
+  Seite mit 500 ab („next/font/google queries have exactly one entry“).
+- Die Dateien stammen aus `ofl/dmsans` in <https://github.com/google/fonts>,
+  mit `fontTools` auf Latin und Latin Extended, `opsz` 14 und `wght` 400–500
+  reduziert. Die Lizenz (`OFL.txt`) muss daneben liegen bleiben.
 
 ## Umwandlung gegen die Design-Referenz prüfen
 
